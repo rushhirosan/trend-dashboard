@@ -1,72 +1,29 @@
 ---
 name: weekly-public-post-comments
 description: >-
-  REQUIRED every Monday after the mechanical weekly job: add same-week
-  published-article comments to note and Substack. Never leave ranks+URL only.
-  Use whenever docs/summaries/weekly/note or weekly/substack has a new
-  YYYY-Www.md, the user mentions Wxx / note / Substack / 週次 / コメント / 深掘り,
-  mechanical weekly summary just landed, or the post still has a bare URL /
-  og:description under a topic. Do this pass every week without being asked.
+  Fallback for weekly note/Substack comments when Fly auto-comments are weak
+  or missing. Primary path is Fly weekly_summary_job (article search + LLM).
+  Use when docs/summaries/weekly/note or weekly/substack still has ranks+URL
+  only, the user mentions Wxx comments, or a paste-ready draft needs repair.
 ---
 
 # Weekly note / Substack comments
 
-## Mandatory every week
+## Primary path (do not reinvent)
 
-**Do this pass every ISO week. Do not wait for the user to ask.**
+**Fly** `weekly_summary_job`（月曜 04:00 JST）が順位＋同週記事コメント付きの
+`note/YYYY-Www.md` / `substack/YYYY-Www.md` を出す。人が貼るだけが本線。
 
-Primary runner: the Cursor Automation **Weekly note/Substack comments**.
-Trigger on **GitHub checks completed** (CI success) for
-`rushhirosan/trend-dashboard` after the mechanical weekly GHA lands — not a
-Monday cron (cron races the job). The mechanical commit only updates
-`docs/summaries/weekly/**`; without another check on that commit,
-`checks completed` never fires. Workflow
-`.github/workflows/weekly-public-post-ready.yml` runs on those path pushes and
-provides the success check the automation listens for. The agent must no-op
-when the newest note/substack already has proper comments, or when the
-triggering CI was unrelated and drafts are already complete. Chat agents still
-run the same checklist when the automation missed a week or the draft is still
-ranks+URL only.
+この skill は **自動コメントが弱い・欠けている週の救済**、またはユーザーが
+明示的に直してほしいときだけ使う。
 
-When `docs/summaries/weekly/note/YYYY-Www.md` or `weekly/substack/YYYY-Www.md`
-appears from the mechanical job (GHA commit message like
-`docs(summaries): mechanical weekly summary`), treat the draft as incomplete
-until each hot topic has a real comment paragraph. Ranks + bare URL, or an
-og:description / plot blurb / author bio pasted under the ranks, is not done.
+## When to run this skill
 
-Checklist (Monday, after the weekly job, before paste to note/Substack):
+1. Newest note/substack still has ranks + bare URL (or TMDB/og blurb only).
+2. User asks to fix / deepen comments for Wxx.
+3. Fly job missed comments for one region.
 
-1. Open the newest `note/YYYY-Www.md` and `substack/YYYY-Www.md`.
-2. For every topic that is still ranks + URL (or a non-article gist), find a
-   same-week published page, open it, and write one comment paragraph.
-3. Replace the bare observation URL when the comment URL replaces it.
-4. Stop only when all topics either have a proper comment or were already left
-   alone because they already had one.
-
-Do not change ranks, headings, the lead, or the footer.
-
-Spec: `docs/summaries/weekly/brief_note_substack.md`. Pattern files: the previous
-one or two `docs/summaries/weekly/note/YYYY-Www.md` and
-`docs/summaries/weekly/substack/YYYY-Www.md` (e.g. W43 / W44 after comments).
-
-## What generation already did (incomplete by design)
-
-`scripts/generate_ai_weekly_summary.py` calls `fetch_public_page_gist` on the
-observation URL only. That is not the finished post.
-
-- Google search URLs are skipped. The line under the ranks is only the URL.
-- Rakuten, YouTube, and store pages often return no lead, or a lead that is not
-  an article.
-- Wikipedia and news URLs sometimes get a lead. A generic intro ("The following
-  notable deaths occurred…"), TMDB plot text, or a Qiita/author self-intro meta
-  is not a comment. A specific lead (film, director, release) can stay only if
-  it already reads like a concrete fact paragraph; otherwise rewrite from a
-  proper same-week page.
-
-Outputs the job writes (still need this skill afterward):
-
-- `docs/summaries/weekly/note/YYYY-Www.md` (Japanese)
-- `docs/summaries/weekly/substack/YYYY-Www.md` (English)
+No-op when every topic already has a proper comment paragraph.
 
 ## Comment rules
 
@@ -95,6 +52,7 @@ story, and do not guess why it trended.
 
 ## Do not skip
 
-- Skipping because the mechanical gist "looks like enough"
 - Shipping note/Substack paste while any topic is still URL-only
 - Waiting for the user to say「また分析がない」
+
+Spec: `docs/summaries/weekly/brief_note_substack.md`.

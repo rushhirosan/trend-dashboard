@@ -39,7 +39,7 @@ Repository secrets:
 - `RESEND_FROM_EMAIL`（例: `noreply@trends-dashboard.com`）
 - `SUMMARY_DOGFOOD_TO`（自分宛）
 
-`ai-daily-summary` / `ai-weekly-summary` が生成直後に dogfood 送信する。
+日次は Fly ジョブ、週次は Fly 週次ジョブ（救済時は `ai-weekly-summary`）が生成直後に dogfood 送信する。
 
 ### 6. 送信テスト
 

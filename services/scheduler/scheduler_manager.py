@@ -694,7 +694,60 @@ class TrendsScheduler:
                     coalesce=True,
                     max_instances=1,
                 )
-                
+
+                # 週次ブリーフ本線（Fly）。記事コメント付き note/Substack も同じジョブ。
+                # GHA schedule は止め、workflow_dispatch のみ手動救済。
+                if os.getenv("WEEKLY_SUMMARY_ON_FLY", "true").strip().lower() not in (
+                    "0",
+                    "false",
+                    "no",
+                    "off",
+                ):
+                    try:
+                        weekly_summary_hour = int(
+                            os.getenv("WEEKLY_SUMMARY_HOUR_JST", "4")
+                        )
+                        weekly_summary_minute = int(
+                            os.getenv("WEEKLY_SUMMARY_MINUTE_JST", "0")
+                        )
+                    except (TypeError, ValueError):
+                        weekly_summary_hour, weekly_summary_minute = 4, 0
+                    weekly_summary_hour = max(0, min(23, weekly_summary_hour))
+                    weekly_summary_minute = max(0, min(59, weekly_summary_minute))
+                    self.scheduler.add_job(
+                        func=self._run_weekly_summary_job,
+                        trigger=CronTrigger(
+                            day_of_week="mon",
+                            hour=weekly_summary_hour,
+                            minute=weekly_summary_minute,
+                            timezone=jst,
+                        ),
+                        id="weekly_summary_generate",
+                        name=(
+                            f"週次サマリー生成・配信 "
+                            f"(月 {weekly_summary_hour:02d}:{weekly_summary_minute:02d} JST)"
+                        ),
+                        replace_existing=True,
+                        misfire_grace_time=7200,
+                        coalesce=True,
+                        max_instances=1,
+                    )
+                    self.scheduler.add_job(
+                        func=self._check_weekly_summary_published,
+                        trigger=CronTrigger(
+                            day_of_week="mon",
+                            hour=8,
+                            minute=0,
+                            timezone=jst,
+                        ),
+                        id="weekly_summary_miss_watch",
+                        name="週次サマリー欠走チェック (月曜 08:00 JST)",
+                        replace_existing=True,
+                        misfire_grace_time=3600,
+                        coalesce=True,
+                        max_instances=1,
+                    )
+
                 # スケジューラーを開始
                 self.scheduler.start()
                 self.is_running = True
@@ -708,7 +761,9 @@ class TrendsScheduler:
                     " 各スロット+%s分に欠損リトライ。"
                     " 03:00 JST にスナップショット保持クリーンアップ。"
                     " 08:30 JST 前後に日次サマリー生成（DAILY_SUMMARY_ON_FLY）。"
-                    " 10:00 JST に日次サマリー欠走チェック",
+                    " 10:00 JST に日次サマリー欠走チェック。"
+                    " 月曜 04:00 JST 前後に週次サマリー生成（WEEKLY_SUMMARY_ON_FLY）。"
+                    " 月曜 08:00 JST に週次サマリー欠走チェック",
                     gap_retry_minute,
                 )
                 
@@ -2437,6 +2492,101 @@ class TrendsScheduler:
                 "business_day": result.business_day,
                 "errors": "; ".join(result.errors)[:500] or "-",
                 "対応": "Actions → AI daily summary → Run workflow（手動救済）",
+            },
+        )
+
+    def _run_weekly_summary_job(self) -> None:
+        """月曜 04:00 JST: 直前 ISO 週の週次を生成し DB・GitHub・メールへ。"""
+        from services.summary.weekly_summary_job import run_weekly_summary_job
+
+        try:
+            result = run_weekly_summary_job()
+        except Exception as e:
+            logger.error("❌ 週次サマリー生成ジョブ例外: %s", e, exc_info=True)
+            self._send_alert(
+                "error",
+                "❌ 週次ブリーフ生成が例外終了しました",
+                (
+                    "Fly APScheduler の週次ジョブが例外で止まりました。"
+                    "Actions → AI weekly summary → Run workflow で救済してください。"
+                ),
+                {"error": str(e)[:300]},
+            )
+            return
+
+        if result.skipped:
+            return
+        if result.ok:
+            return
+
+        self._send_alert(
+            "warning",
+            "⚠️ 週次ブリーフ生成が不完全です",
+            (
+                f"Fly 週次ジョブが iso_week={result.iso_week} を完走できませんでした"
+                f"（published={','.join(result.published) or '-'}）。"
+                "月曜 08:00 の欠走チェックも別途走ります。"
+            ),
+            {
+                "iso_week": result.iso_week,
+                "errors": "; ".join(result.errors)[:500] or "-",
+                "対応": "Actions → AI weekly summary → Run workflow（手動救済）",
+            },
+        )
+
+    def _check_weekly_summary_published(self, now=None) -> None:
+        """月曜 08:00 JST: 直前 ISO 週の週次が DB にあるか。欠けているときだけ Discord。"""
+        from services.summary.summary_store import has_document
+        from services.summary.weekly_summary_job import (
+            default_week_mon_jst,
+            iso_week_stem,
+        )
+
+        mon = default_week_mon_jst(now=now)
+        doc_id = iso_week_stem(mon)
+        missing: list[str] = []
+        lookup_failed: list[str] = []
+        for region in ("jp", "us"):
+            exists = has_document("weekly", region, doc_id)
+            if exists is True:
+                continue
+            if exists is False:
+                missing.append(region)
+            else:
+                lookup_failed.append(region)
+
+        if lookup_failed and not missing:
+            logger.warning(
+                "⚠️ 週次サマリー欠走チェック: DB 参照失敗 region=%s doc_id=%s（欠走扱いしない）",
+                ",".join(lookup_failed),
+                doc_id,
+            )
+            return
+
+        if not missing:
+            logger.info(
+                "✅ 週次サマリー欠走チェック: %s は jp/us とも DB にあり（通知なし）",
+                doc_id,
+            )
+            return
+
+        logger.warning(
+            "⚠️ 週次サマリー欠走: iso_week=%s missing=%s",
+            doc_id,
+            ",".join(missing),
+        )
+        self._send_alert(
+            "warning",
+            "⚠️ 週次ブリーフが未着です",
+            (
+                f"Fly 週次ジョブ（月曜 04:00 JST）が {doc_id} を 08:00 JST までに "
+                f"summary_documents へ載せていません（{', '.join(missing)}）。"
+                "Actions → AI weekly summary → Run workflow で手動救済してください。"
+            ),
+            {
+                "iso_week": doc_id,
+                "missing": ", ".join(missing),
+                "対応": "Actions → AI weekly summary → Run workflow",
             },
         )
 

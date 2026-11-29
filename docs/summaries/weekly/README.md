@@ -84,9 +84,10 @@ docs/summaries/daily/us/2026-05-12.md
 
 ## 自動化
 
-- GitHub Actions: `.github/workflows/ai-weekly-summary.yml`（UTC 日曜 `0 19 * * 0` ≒ cron **JST 月曜 04:00**。メール実着は **6:30頃**）。同一ジョブで jp → us を直列生成。
+- **本線**: Fly APScheduler **月曜 04:00 JST**（`services/summary/weekly_summary_job.py`）。記事コメント付き note/Substack まで同じジョブ。
+- **手動救済**: `.github/workflows/ai-weekly-summary.yml`（`workflow_dispatch` のみ）。
 - 手動 Run のあとに遅延 cron が来た場合、**jp+us がすでに DB にあれば生成・メールをスキップ**（`workflow_dispatch` の `force` で上書き可）。
 
 親ドキュメント: [`docs/summaries/README.md`](../README.md)
 
-ブリーフ / note / Substack の前提と仕様: [`brief_note_substack.md`](brief_note_substack.md)。貼る文の見本は [`note_template.md`](note_template.md) と [`substack_template.md`](substack_template.md)。週次ジョブはブリーフに加えて `note/YYYY-Www.md`（jp）と `substack/YYYY-Www.md`（us）を書く。2日以上のホットが0件の週は記事ファイルを出さない。**ジョブ出力の note / Substack は順位＋URL段階。** 直近約1か月（ISO 週4本）に出した題は公開記事だけ後ろへ回す。同週公開記事のコメントは Cursor Automation が追記する（機械コミット後の `weekly-public-post-ready` check → checks completed。手順正本: [`.cursor/skills/weekly-public-post-comments/SKILL.md`](../../../.cursor/skills/weekly-public-post-comments/SKILL.md)）。貼り付け自体は手動。スナップショット保持は約10日なので、閉じた週の月曜に一緒に書く。あとから再生成すると、残っている日だけでホットが変わる。
+ブリーフ / note / Substack の前提と仕様: [`brief_note_substack.md`](brief_note_substack.md)。貼る文の見本は [`note_template.md`](note_template.md) と [`substack_template.md`](substack_template.md)。週次ジョブはブリーフに加えて `note/YYYY-Www.md`（jp）と `substack/YYYY-Www.md`（us）を書く。**本線では同週記事コメントまで自動付与**（`WEEKLY_PUBLIC_ARTICLE_COMMENTS`）。コメントが付かない題は出さない。直近約1か月に出した題は後ろへ回す。貼り付けは手動。手直し手順: [`.cursor/skills/weekly-public-post-comments/SKILL.md`](../../../.cursor/skills/weekly-public-post-comments/SKILL.md)。

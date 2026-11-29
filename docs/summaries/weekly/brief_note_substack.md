@@ -8,14 +8,14 @@
 
 `generate_ai_weekly_summary.py` は、ブリーフと、note / Substack に貼る文を同じ実行で作る。順位は同じ動きの日をまとめる。観測URLが記事や Wikipedia なら、そのページの要旨を URL と同じ行に添える。順位の理由が観測に無いときの定型文は付けない。
 
-**機械生成の直後は未完成。** 楽天・YouTube・Google 検索などは URL だけになりやすい。同週の公開記事コメントは Cursor Automation **Weekly note/Substack comments**（**GHA / checks completed 成功トリガ**。月曜 cron は機械着地とレースするので使わない）が足す。手順の正本は [`.cursor/skills/weekly-public-post-comments/SKILL.md`](../../../.cursor/skills/weekly-public-post-comments/SKILL.md)。チャットでも催促待ちにしない。
+**本線（Fly 月曜 04:00）で順位＋同週記事コメントまで付ける。** Google News で記事を探し、LLM が skill 形式の1段落を書く。付かない題は落とす。手直しが必要なときだけ [`.cursor/skills/weekly-public-post-comments/SKILL.md`](../../../.cursor/skills/weekly-public-post-comments/SKILL.md) をチャットで使う。
 
 | | ブリーフ（いまの週次メール） | note / Substack |
 |---|------------------------|----------------|
-| 中身 | マーケット、流れ、動いた話題、ホット最大5、カテゴリ top3 | 2日以上残ったホット上位3つだけ |
-| コメント | 書かない | 同じ週の公開記事に書いてあることだけ |
+| 中身 | マーケット、流れ、動いた話題、ホット最大5、カテゴリ top3 | 2日以上残ったホットのうち、記事コメントが付いた上位最大3つ |
+| コメント | 書かない | 同じ週の公開記事に書いてあることだけ（自動） |
 | 末尾 | サイト誘導は付けない | 日々の順位のリンクだけ |
-| 配信 | 月曜 4:00 生成、メールは 6:30 頃 | 同じジョブで順位原稿を生成 → `weekly-public-post-ready` が checks 信号 → **Automation がコメント追記** → 貼り付けは手動 |
+| 配信 | Fly 月曜 4:00 生成 → メール | 同じジョブでコメント付き原稿 → GitHub に載せる → 貼り付けは手動 |
 
 貼る文の見本: [`note_template.md`](note_template.md)（日本語）、[`substack_template.md`](substack_template.md)（英語）。どちらも 2026-W40。
 

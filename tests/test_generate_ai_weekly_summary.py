@@ -1343,6 +1343,7 @@ def test_public_weekly_post_keeps_two_day_hot_topics_only(gaws):
         category,
         date(2026, 10, 5),
         date(2026, 10, 11),
+        enrich_article_comments=False,
     )
     assert "先週のホットトピック1つ" in text
     assert "石橋静河（Wikipedia）" in text
@@ -1406,6 +1407,7 @@ def test_public_weekly_post_us_substack_shape(gaws):
         category,
         date(2026, 9, 28),
         date(2026, 10, 4),
+        enrich_article_comments=False,
     )
     assert text.split("## Post", 1)[-1].strip().startswith(
         "Two hot topics from last week"
@@ -1450,6 +1452,7 @@ def test_public_weekly_post_empty_when_no_multi_day_topics(gaws):
         },
         date(2026, 10, 5),
         date(2026, 10, 11),
+        enrich_article_comments=False,
     )
     assert text == ""
 
@@ -1589,6 +1592,7 @@ def test_build_public_weekly_post_skips_titles_from_recent_month(
         category,
         date(2026, 11, 23),
         date(2026, 11, 29),
+        enrich_article_comments=False,
     )
     assert "1. ソフトバンクグループ（株価）" in text
     assert "2. 新しい話題（Qiita）" in text

@@ -62,6 +62,12 @@ primary_region = "nrt"
   DAILY_SUMMARY_ON_FLY = "true"
   DAILY_SUMMARY_HOUR_JST = "8"
   DAILY_SUMMARY_MINUTE_JST = "30"
+  # 週次ブリーフ本線（記事コメント付き note/Substack）。GHA は手動救済のみ
+  WEEKLY_SUMMARY_ON_FLY = "true"
+  WEEKLY_SUMMARY_HOUR_JST = "4"
+  WEEKLY_SUMMARY_MINUTE_JST = "0"
+  WEEKLY_PUBLIC_ARTICLE_COMMENTS = "true"
+  SUMMARY_GITHUB_REPO = "rushhirosan/trend-dashboard"
   # AI サマリーは現状 status:draft のみ生成され approved 化の自動運用が無いため、
   # 本番でも draft を公開する（未指定だと DEBUG=False → approved のみ → 一覧が空になる）。
   # 人手レビュー gate を再導入する場合はここを false に戻す。

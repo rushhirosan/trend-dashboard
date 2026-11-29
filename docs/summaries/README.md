@@ -47,13 +47,15 @@
 
 ### 週次のタイムライン（JST）
 
-**W1（先週）の月曜〜日曜**をまとめ、**W2（翌週）の月曜 4:00** に週次を生成する（メール実着は **6:30頃**）。
+**W1（先週）の月曜〜日曜**をまとめ、**W2（翌週）の月曜 4:00** に Fly が週次を生成する。
 
 例: W20 = 月 **5/11** 〜 日 **5/17** をまとめ、**5/18（月）** に `weekly/2026-W20.md` を生成:
 
 1. 日曜観測日 `2026-05-17` の日次メールは **月曜 5/18 9:00–10:00**（Fly 08:30 ジョブ）。
-2. **AI weekly summary** の cron は **月曜 5/18 04:00**。メール実着は **6:30頃**。`weekly/2026-W20.md` を生成・コミット。
-3. 配信目標は [`summary_pattern_a_phase1.md`](../summary_pattern_a_phase1.md) のとおり **月曜 6:30 JST頃**。
+2. **本線（Fly）**: 月曜 **04:00 JST**（`WEEKLY_SUMMARY_ON_FLY`）。jp/us 生成 → 記事コメント付き note/Substack → `summary_documents` upsert → GitHub に md を載せる → メール。
+3. **欠走検知（Fly）**: 月曜 **08:00 JST**。無いとき Discord。
+4. **手動救済（GHA）**: Actions **AI weekly summary** は `workflow_dispatch` のみ（schedule なし）。
+5. 配信目標は [`summary_pattern_a_phase1.md`](../summary_pattern_a_phase1.md) のとおり **月曜朝**。
 
 詳細: [`weekly/README.md`](weekly/README.md)
 
@@ -153,7 +155,7 @@ python scripts/generate_ai_daily_summary.py --from-api --write --force
 - **既定の対象週**: JST の **直前に終了した ISO 週**。
 - **`--weekly-for-date YYYY-MM-DD`**: その日を含む ISO 週をまとめる。
 - **`--use-llm`**: 従来の OpenAI 編集 JSON（メール本文から編集セクションは除外）。
-- GitHub Actions: `.github/workflows/ai-weekly-summary.yml`（タイムラインは上記「週次のタイムライン」）。
+- Fly 本線 + 手動救済: `.github/workflows/ai-weekly-summary.yml`（`workflow_dispatch` のみ。タイムラインは上記）。
 
 ```bash
 # 標準出力へ全文（OpenAI 不要）

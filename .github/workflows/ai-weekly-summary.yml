@@ -1,14 +1,11 @@
-# Reads 7 days of trend_daily_snapshots for the prior ISO week (W1).
-# Cron: Mon 04:00 JST (UTC Sun 19:00), after Sunday's 01:00 slot and the 03:00 snapshot purge.
-# GitHub Actions delay: the commit and weekly mail land around 06:30 JST. Do not move this cron later.
+# 手動救済用。本線は Fly APScheduler（月曜 04:00 JST, WEEKLY_SUMMARY_ON_FLY）。
 # JP → docs/summaries/weekly/{ISO}.md and weekly/note/{ISO}.md
 # US → docs/summaries/weekly/us/{ISO}.md and weekly/substack/{ISO}.md
-# If jp+us are already in summary_documents (e.g. manual Run then delayed cron), skip all work.
+# note/Substack は OPENAI_API_KEY があるとき同週記事コメント付き。
+# If jp+us are already in summary_documents (e.g. Fly then manual), skip all work unless force.
 name: AI weekly summary
 
 on:
-  schedule:
-    - cron: "0 19 * * 0"
   workflow_dispatch:
     inputs:
       force:
@@ -24,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: ${{ github.workspace }}
+      WEEKLY_PUBLIC_ARTICLE_COMMENTS: "true"
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +40,7 @@ jobs:
           SUMMARY_UPSERT_TOKEN: ${{ secrets.SUMMARY_UPSERT_TOKEN }}
         run: |
           FORCE_FLAG=""
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
+          if [ "${{ inputs.force }}" = "true" ]; then
             FORCE_FLAG=--force
           fi
           python scripts/check_summary_already_published.py --kind weekly --github-output $FORCE_FLAG
@@ -68,8 +67,7 @@ jobs:
             echo "No changes to commit."
             exit 0
           fi
-          git commit -m "docs(summaries): mechanical weekly summary (jp+us)"
-          # main が進んでいると rejected になるので、rebase してから push（リトライ付き）
+          git commit -m "docs(summaries): weekly summary with article comments (jp+us)"
           for i in 1 2 3; do
             git pull --rebase origin main
             if git push; then
@@ -81,7 +79,6 @@ jobs:
           echo "git push failed after retries"
           exit 1
 
-      # 閲覧ページは DB（summary_documents）を優先して読むため、deploy なしで反映される。
       - name: Publish summaries to site (DB)
         if: always() && steps.already.outputs.skip != 'true'
         env:
@@ -89,12 +86,11 @@ jobs:
           SUMMARY_UPSERT_TOKEN: ${{ secrets.SUMMARY_UPSERT_TOKEN }}
         run: |
           if [ -z "$SUMMARY_UPSERT_TOKEN" ]; then
-            echo "::warning::SUMMARY_UPSERT_TOKEN not set; skipping site publish (set the secret to enable deploy-less publishing)"
+            echo "::warning::SUMMARY_UPSERT_TOKEN not set; skipping site publish"
             exit 0
           fi
           python scripts/publish_summaries_to_site.py
 
-      # 自分宛 dogfood（draft 可）。Resend（検証=本番と同じ経路）。Secrets 未設定ならスキップ。
       - name: Dogfood email (weekly JP+US)
         if: always() && steps.already.outputs.skip != 'true'
         env:
@@ -104,12 +100,11 @@ jobs:
           SUMMARY_DOGFOOD_TO: ${{ secrets.SUMMARY_DOGFOOD_TO }}
         run: |
           if [ -z "$RESEND_API_KEY" ] || [ -z "$RESEND_FROM_EMAIL" ]; then
-            echo "::notice::dogfood email skipped (set secrets RESEND_API_KEY + RESEND_FROM_EMAIL; optional SUMMARY_DOGFOOD_TO)"
+            echo "::notice::dogfood email skipped"
             exit 0
           fi
           python scripts/send_summary_dogfood_email.py --kind weekly --regions jp,us
 
-      # 有料購読者へ（dogfood の後）。購読者は本番 API（SUMMARY_UPSERT_TOKEN）。
       - name: Paid subscriber email (weekly)
         if: always() && steps.already.outputs.skip != 'true'
         env:
@@ -120,11 +115,11 @@ jobs:
           SUMMARY_UPSERT_TOKEN: ${{ secrets.SUMMARY_UPSERT_TOKEN }}
         run: |
           if [ -z "$RESEND_API_KEY" ] || [ -z "$RESEND_FROM_EMAIL" ]; then
-            echo "::notice::paid email skipped (set secrets RESEND_API_KEY + RESEND_FROM_EMAIL)"
+            echo "::notice::paid email skipped"
             exit 0
           fi
           if [ -z "$SUMMARY_UPSERT_TOKEN" ]; then
-            echo "::notice::paid email skipped (set secret SUMMARY_UPSERT_TOKEN)"
+            echo "::notice::paid email skipped (SUMMARY_UPSERT_TOKEN)"
             exit 0
           fi
           python scripts/send_summary_paid_email.py --kind weekly --from-api

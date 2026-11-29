@@ -3,7 +3,7 @@
 from services.summary.summary_pages import daily_thumb_filename, daily_thumb_url
 
 # リポジトリに残っている日次サムネ（保持期間外の固定日付は使わない）
-_KNOWN_DAY = "2026-11-18"
+_KNOWN_DAY = "2026-11-24"
 
 
 def test_daily_thumb_filename_jp_known_day():

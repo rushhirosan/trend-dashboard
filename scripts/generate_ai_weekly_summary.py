@@ -1730,8 +1730,10 @@ def build_mechanical_weekly_flow(
 
 PUBLIC_HOT_MAX = 3
 PUBLIC_HOT_MIN_DAYS = 2
-# note / Substack 用に前週より広めの候補を取り、重複を後ろへ回す
+# note / Substack 用に広めの候補を取り、直近約1か月の重複を後ろへ回す
 PUBLIC_HOT_CANDIDATE_POOL = 9
+# 直近約1か月（ISO 週4本）に出した題を後ろへ回す
+PUBLIC_TOPIC_FRESHNESS_LOOKBACK_WEEKS = 4
 _PUBLIC_TOPIC_HEADING_RE = re.compile(r"(?m)^(\d+)\.\s+(.+)$")
 _PUBLIC_TOPIC_SRC_JP_RE = re.compile(r"（[^）]+）\s*$")
 
@@ -1739,6 +1741,16 @@ _PUBLIC_TOPIC_SRC_JP_RE = re.compile(r"（[^）]+）\s*$")
 def previous_iso_week_stem(mon: date) -> str:
     """対象週の月曜から見た直前 ISO 週の stem。"""
     return iso_week_stem(mon - timedelta(days=7))
+
+
+def recent_public_post_stems(
+    mon: date,
+    *,
+    weeks: int = PUBLIC_TOPIC_FRESHNESS_LOOKBACK_WEEKS,
+) -> List[str]:
+    """対象週より前の note / Substack stem を新しい順に最大 weeks 件。"""
+    n = max(0, int(weeks))
+    return [iso_week_stem(mon - timedelta(days=7 * i)) for i in range(1, n + 1)]
 
 
 def _strip_public_source_suffix(raw: str) -> str:
@@ -1772,15 +1784,18 @@ def parse_public_post_topic_titles(text: str) -> List[str]:
 
 
 def load_previous_public_topic_keys(mon: date) -> set[str]:
-    """直前週の note / Substack に出た題名キー。ファイルが無ければ空。"""
-    path = weekly_public_post_path(previous_iso_week_stem(mon))
-    if not path.is_file():
-        return set()
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        return set()
-    return {sr.normalize_label_key(t) for t in parse_public_post_topic_titles(text)}
+    """直近約1か月の note / Substack に出た題名キー。ファイルが無ければ空。"""
+    keys: set[str] = set()
+    for stem in recent_public_post_stems(mon):
+        path = weekly_public_post_path(stem)
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        keys.update(sr.normalize_label_key(t) for t in parse_public_post_topic_titles(text))
+    return keys
 
 
 def prefer_fresh_public_topics(
@@ -1789,9 +1804,9 @@ def prefer_fresh_public_topics(
     *,
     limit: int = PUBLIC_HOT_MAX,
 ) -> List[Dict[str, Any]]:
-    """前週 note/Substack に出た題は後ろへ回し、新しい話題を優先する。
+    """直近約1か月の note/Substack に出た題は後ろへ回し、新しい話題を優先する。
 
-    足りない分だけ前週続きを使う（件数を落とさない）。
+    足りない分だけ既出題で埋める（件数を落とさない）。
     """
     if not topics or not previous_keys:
         return topics[: max(0, limit)]
@@ -2353,8 +2368,8 @@ def build_public_weekly_post(
 ) -> str:
     """2日以上のホットから note / Substack 用3件を選ぶ。
 
-    ブリーフのホット順位はそのまま。公開記事だけ前週に出した題を後ろへ回し、
-    毎週同じ顔ぶれになりにくくする（足りなければ前週続きで埋める）。
+    ブリーフのホット順位はそのまま。公開記事だけ直近約1か月に出した題を後ろへ回し、
+    毎週同じ顔ぶれになりにくくする（足りなければ既出題で埋める）。
     """
     topics = build_mechanical_weekly_hot_topics(
         weekly_rising,

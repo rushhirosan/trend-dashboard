@@ -1471,7 +1471,18 @@ def test_parse_public_post_topic_titles_strips_source(gaws):
     ]
 
 
-def test_prefer_fresh_public_topics_demotes_previous_week(gaws):
+def test_recent_public_post_stems_covers_about_one_month(gaws):
+    # W48 月曜 → W47..W44
+    assert gaws.recent_public_post_stems(date(2026, 11, 23)) == [
+        "2026-W47",
+        "2026-W46",
+        "2026-W45",
+        "2026-W44",
+    ]
+    assert gaws.PUBLIC_TOPIC_FRESHNESS_LOOKBACK_WEEKS == 4
+
+
+def test_prefer_fresh_public_topics_demotes_recent_month(gaws):
     topics = [
         {"title": "古河電気工業", "day_count": 4},
         {"title": "ソフトバンクグループ", "day_count": 4},
@@ -1501,10 +1512,13 @@ def test_prefer_fresh_fills_with_stale_when_needed(gaws):
     assert [t["title"] for t in got] == ["HUNTER×HUNTER 39", "古河電気工業"]
 
 
-def test_build_public_weekly_post_skips_previous_week_titles(gaws, tmp_path, monkeypatch):
+def test_build_public_weekly_post_skips_titles_from_recent_month(
+    gaws, tmp_path, monkeypatch
+):
     gaws.configure_weekly_region("jp")
     note_dir = tmp_path / "note"
     note_dir.mkdir()
+    # 直前週ではなく2週前でも後ろへ回す（約1か月ルックバック）
     (note_dir / "2026-W46.md").write_text(
         "# note — 2026-W46\n\n## 本文\n\n"
         "1. 古河電気工業（株価）\n\nrank\n\n"
@@ -1528,8 +1542,8 @@ def test_build_public_weekly_post_skips_previous_week_titles(gaws, tmp_path, mon
                         "weekly_score": 90,
                         "link_line": "[古河電気工業](https://example.com/f)（株価）",
                         "rank_display_by_day": {
-                            "2026-11-16": "終日1位",
-                            "2026-11-17": "終日1位",
+                            "2026-11-23": "終日1位",
+                            "2026-11-24": "終日1位",
                         },
                     },
                     {
@@ -1539,8 +1553,8 @@ def test_build_public_weekly_post_skips_previous_week_titles(gaws, tmp_path, mon
                         "weekly_score": 80,
                         "link_line": "[ソフトバンクグループ](https://example.com/s)（株価）",
                         "rank_display_by_day": {
-                            "2026-11-18": "4位",
-                            "2026-11-20": "1位",
+                            "2026-11-25": "4位",
+                            "2026-11-27": "1位",
                         },
                     },
                     {
@@ -1550,8 +1564,8 @@ def test_build_public_weekly_post_skips_previous_week_titles(gaws, tmp_path, mon
                         "weekly_score": 70,
                         "link_line": "[HUNTER×HUNTER 39](https://example.com/h)（楽天ブックス）",
                         "rank_display_by_day": {
-                            "2026-11-18": "終日1位",
-                            "2026-11-19": "終日1位",
+                            "2026-11-25": "終日1位",
+                            "2026-11-26": "終日1位",
                         },
                     },
                     {
@@ -1561,23 +1575,24 @@ def test_build_public_weekly_post_skips_previous_week_titles(gaws, tmp_path, mon
                         "weekly_score": 60,
                         "link_line": "[新しい話題](https://example.com/q)（Qiita）",
                         "rank_display_by_day": {
-                            "2026-11-16": "3位",
-                            "2026-11-21": "4位",
+                            "2026-11-23": "3位",
+                            "2026-11-28": "4位",
                         },
                     },
                 ],
             }
         ]
     }
+    # W48: W46 は2週前だがルックバック4週に入る
     text = gaws.build_public_weekly_post(
         {"jp": []},
         category,
-        date(2026, 11, 16),
-        date(2026, 11, 22),
+        date(2026, 11, 23),
+        date(2026, 11, 29),
     )
     assert "1. ソフトバンクグループ（株価）" in text
     assert "2. 新しい話題（Qiita）" in text
-    # 3件埋めのため前週続きが1件だけ後ろに入る（スコア上位の古河）
+    # 3件埋めのため既出が1件だけ後ろに入る（スコア上位の古河）
     assert "3. 古河電気工業（株価）" in text
     assert "HUNTER×HUNTER" not in text
 

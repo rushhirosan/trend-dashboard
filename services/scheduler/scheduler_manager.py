@@ -274,6 +274,8 @@ class TrendsScheduler:
         self.last_afternoon_execution_time = None  # 最後に13時のジョブが実行された時刻（datetime形式）
         self.last_evening_execution_time = None  # 最後に19時のジョブが実行された時刻（datetime形式）
         self._fetching_in_progress = False  # データ取得処理が実行中かどうかのフラグ
+        # gap_retry がロック競合でスキップしたとき、同一 slot への遅延再試行は1回まで
+        self._gap_retry_lock_deferred: set[str] = set()
         # メール送信用のSubscriptionManagerを初期化
         try:
             self.subscription_manager = SubscriptionManager()
@@ -291,6 +293,70 @@ class TrendsScheduler:
             self.alert_service = None
 
         logger.info("TrendsScheduler初期化完了")
+
+    def _gap_retry_lock_delay_seconds(self) -> int:
+        """ロック競合後の gap_retry 遅延秒（既定 600）。ロック解放待ち用。"""
+        try:
+            delay = int(os.getenv("TRENDS_GAP_RETRY_LOCK_DELAY_SECONDS", "600"))
+        except (TypeError, ValueError):
+            delay = 600
+        return max(60, min(1800, delay))
+
+    def _schedule_deferred_gap_retry(self, slot_key: str) -> bool:
+        """ロック競合で落ちた gap_retry を1回だけ遅延再試行する。予約できたら True。"""
+        if not slot_key:
+            return False
+        if slot_key in self._gap_retry_lock_deferred:
+            return False
+        self._gap_retry_lock_deferred.add(slot_key)
+        delay_sec = self._gap_retry_lock_delay_seconds()
+
+        def _run(sk: str = slot_key) -> None:
+            try:
+                logger.info("🔄 ロック競合後の遅延 gap_retry を実行します: %s", sk)
+                self._retry_slot_by_key(sk)
+            except Exception as e:
+                logger.error("❌ 遅延 gap_retry エラー (%s): %s", sk, e, exc_info=True)
+
+        threading.Timer(delay_sec, _run).start()
+        logger.info(
+            "⏳ gap_retry ロック競合のため %s 秒後に再試行を予約: %s",
+            delay_sec,
+            slot_key,
+        )
+        return True
+
+    def _notify_worker_shutdown_interrupted(
+        self,
+        *,
+        slot_key: str | None,
+        trigger_source: str,
+        execution_id: str | None = None,
+    ) -> None:
+        """deploy/SIGTERM で定時取得が途中終了したとき Discord へ知らせる。"""
+        host_short, pid = _process_identity()
+        slot_label = slot_key or "不明"
+        details = {
+            "スロット": slot_label,
+            "トリガー": self._trigger_label(trigger_source),
+            "ホスト": host_short,
+            "PID": str(pid),
+            "対応": (
+                "キャッシュ更新だけでは完了とみなさない。"
+                " inspect_scheduler_slots / 定時 gap_retry / 手動 backfill を確認。"
+            ),
+        }
+        if execution_id:
+            details["実行ID"] = execution_id
+        self._send_alert(
+            "warning",
+            "⚠️ トレンド取得がデプロイ等で中断されました",
+            (
+                "worker シャットダウン（deploy / secrets / SIGTERM 想定）で取得を中断しました。"
+                f" スナップショットは未保存の可能性があります（slot={slot_label}）。"
+            ),
+            details,
+        )
     
     def _execute_with_timeout(self, func, timeout_seconds=30):
         """タイムアウト付きで関数を実行（簡易版）"""
@@ -1648,9 +1714,18 @@ class TrendsScheduler:
                 "⏭️ [二重実行防止] 他プロセス/他マシンがスケジューラを実行中のためスキップ host=%s pid=%s",
                 host_short, pid,
             )
+            defer_note = ""
+            if trigger_source == "gap_retry" and prefetch_slot_key:
+                if self._schedule_deferred_gap_retry(prefetch_slot_key):
+                    defer_note = (
+                        f" {self._gap_retry_lock_delay_seconds()}秒後に1回だけ再試行します。"
+                    )
             self._send_scheduler_skip_notification(
                 trigger_source=trigger_source,
-                reason="他プロセス/他マシンでトレンド取得が実行中のためスキップしました。",
+                reason=(
+                    "他プロセス/他マシンでトレンド取得が実行中のためスキップしました。"
+                    + defer_note
+                ),
             )
             return False
 
@@ -1799,7 +1874,13 @@ class TrendsScheduler:
             )
             if result.get("worker_shutdown"):
                 logger.warning(
-                    "⏭️ worker シャットダウンのため取得を中断（deploy/SIGTERM 想定・Discord 通知なし）"
+                    "⏭️ worker シャットダウンのため取得を中断（deploy/SIGTERM 想定） slot=%s",
+                    snapshot_slot_key,
+                )
+                self._notify_worker_shutdown_interrupted(
+                    slot_key=snapshot_slot_key,
+                    trigger_source=trigger_source,
+                    execution_id=execution_id,
                 )
                 return executed
             if job_timed_out:
@@ -2270,6 +2351,11 @@ class TrendsScheduler:
                 logger.warning(
                     "⏭️ 自動トレンド取得: worker シャットダウン中のため中断 (%s)",
                     e,
+                )
+                self._notify_worker_shutdown_interrupted(
+                    slot_key=locals().get("snapshot_slot_key") or locals().get("slot_key"),
+                    trigger_source=trigger_source,
+                    execution_id=locals().get("execution_id"),
                 )
                 return executed
             logger.error(f"❌ 自動トレンド取得エラー: {e}", exc_info=True)

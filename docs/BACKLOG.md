@@ -402,6 +402,7 @@ dogfood は `draft` のまま自分宛に送っている。公開・有料の ap
 
 - backfill 行は `captured_at_ok: false` になりうる（期待どおり）
 - 確認: `scripts/purge_snapshot_retention.py`, `scripts/backfill_missing_snapshot_slots.py`
+- 2026-11-30: 19時ジョブ中の `fly secrets set` 再起動で slot 19 スナップショット欠落。cache `last_updated` だけでは完了と誤判定しやすい。deploy/secrets は 1/7/13/19 窓を避ける（`docs/DEPLOY.md`）。コード側: shutdown 時 Discord + gap_retry ロック競合の遅延再試行1回
 
 ---
 

@@ -59,6 +59,9 @@ fly ssh console -a trends-dashboard -C \
   "cd /app && PYTHONPATH=/app python scripts/inspect_scheduler_slots.py --business-day 2026-06-20"
 ```
 
+cache の `last_updated` だけではスロット完了とみなさない（deploy 中断後に途中更新だけ残ることがある）。
+完了の正は `scheduler_slot_run` + `trend_daily_snapshots`（上記 inspect）。
+
 ## キャッシュ確認 / ローカル開発
 
 ### check_cache.py

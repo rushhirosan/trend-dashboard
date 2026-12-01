@@ -154,6 +154,16 @@ fly logs -a trends-dashboard
 ## 注意事項
 
 - 初回デプロイ後、データベースのテーブルが自動的に作成されます
-- スケジューラーは毎日朝5時に自動実行されます
 - 環境変数は`fly secrets`コマンドで設定してください（.envファイルは使用されません）
+
+### 定時スロット中の deploy / secrets
+
+トレンド取得は **JST 1 / 7 / 13 / 19 時**（各スロット約20–25分）に走る。この前後で
+`fly deploy` や `fly secrets set` をするとマシン再起動でジョブが途中終了し、
+**キャッシュは途中まで更新されても `trend_daily_snapshots` が残らない**ことがある。
+
+- 可能ならスロット窓を避けてデプロイする
+- 避けられなかったら cache の `last_updated` だけでは完了と判断しない
+- 確認: `scripts/inspect_scheduler_slots.py --business-day YYYY-MM-DD`
+- 補完: `scripts/backfill_snapshot_slot.py` / `backfill_missing_snapshot_slots.py`
 

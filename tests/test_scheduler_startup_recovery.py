@@ -180,3 +180,61 @@ def test_recover_stale_lock_on_startup_when_holder_dead():
             with patch.object(sched, "_try_recover_stale_scheduler_lock") as recover_mock:
                 sched._recover_stale_lock_on_startup()
                 recover_mock.assert_called_once()
+
+
+def test_schedule_deferred_gap_retry_once_per_slot():
+    sched = _make_scheduler()
+    with patch("services.scheduler.scheduler_manager.threading.Timer") as timer_mock:
+        assert sched._schedule_deferred_gap_retry("7pm_2026-11-30") is True
+        assert sched._schedule_deferred_gap_retry("7pm_2026-11-30") is False
+        timer_mock.assert_called_once()
+        delay = timer_mock.call_args[0][0]
+        assert delay == 600
+        callback = timer_mock.call_args[0][1]
+        with patch.object(sched, "_retry_slot_by_key") as retry_mock:
+            callback()
+            retry_mock.assert_called_once_with("7pm_2026-11-30")
+
+
+def test_gap_retry_lock_skip_schedules_deferred_retry():
+    """gap_retry がロック競合で落ちたら遅延再試行を1回予約する。"""
+    sched = _make_scheduler()
+    sched.alert_service = MagicMock()
+    sent = []
+    sched._send_alert = lambda *a, **k: sent.append(a)
+
+    with patch.object(sched, "_is_oom_fetch_blocked", return_value=False):
+        with patch.object(sched, "_is_recent_deploy", return_value=False):
+            with patch.object(sched, "_try_acquire_scheduler_lock", return_value=None):
+                with patch.object(
+                    sched, "_schedule_deferred_gap_retry", return_value=True
+                ) as defer_mock:
+                    with patch.object(sched, "_gap_retry_lock_delay_seconds", return_value=600):
+                        ran = sched._fetch_all_trends(
+                            force=True,
+                            trigger_source="gap_retry",
+                            slot_key_override="7pm_2026-11-30",
+                        )
+
+    assert ran is False
+    defer_mock.assert_called_once_with("7pm_2026-11-30")
+    assert sent
+    assert "再試行" in sent[0][2]
+
+
+def test_notify_worker_shutdown_interrupted_sends_discord():
+    sched = _make_scheduler()
+    sent = []
+    sched._send_alert = lambda *a, **k: sent.append((a, k))
+
+    sched._notify_worker_shutdown_interrupted(
+        slot_key="7pm_2026-11-30",
+        trigger_source="scheduler",
+        execution_id="scheduler_test",
+    )
+
+    assert len(sent) == 1
+    args, _kwargs = sent[0]
+    assert args[0] == "warning"
+    assert "中断" in args[1]
+    assert args[3]["スロット"] == "7pm_2026-11-30"

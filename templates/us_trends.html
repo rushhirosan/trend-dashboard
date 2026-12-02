@@ -109,11 +109,11 @@
     {% endif %}
     
     {% include 'partials/site_styles.html' %}
-    {% set async_css_href = url_for('static', filename='css/trends.css') + '?v=20261017-now-ranking' %}
+    {% set async_css_href = url_for('static', filename='css/trends.css') + '?v=20261202-edition-scroll' %}
     {% include 'partials/async_stylesheet.html' %}
     <link href="{{ url_for('static', filename='css/main.css') }}?v=20260819-tab-keyboard" rel="stylesheet">
     <!-- subscription.css は /subscription 専用。USトレンドには不要（日本ページと同じレイアウトにするため） -->
-    {% set async_css_href = url_for('static', filename='css/us-trends.css') + '?v=20260819-header-compact' %}
+    {% set async_css_href = url_for('static', filename='css/us-trends.css') + '?v=20261202-more-btn-flow' %}
     {% include 'partials/async_stylesheet.html' %}
 </head>
 <body id="trends-us" class="bg-light" data-trend-meta-tz="America/New_York">
@@ -184,13 +184,13 @@
                         </section>
                         {% endif %}
                     {% endif %}
-                        <div id="header-admin-unified" class="rounded border py-1 px-2 position-relative min-w-0 dashboard-summary-panel">
-                            <span class="position-absolute top-0 end-0 mt-1 me-1" style="font-size: 0.7rem;">
-                                <a href="#" class="btn btn-sm btn-outline-primary py-0 px-1 estat-goto-tab ms-1" data-target-tab="tab-govdata" aria-label="Go to Gov Data tab">More</a>
-                            </span>
-                            <div class="header-admin-section-title">
-                                <i class="fas fa-chart-line me-1"></i>US Economy (BLS)
-                                <span id="header-estat-latest-period" class="text-muted ms-1"></span>
+                        <div id="header-admin-unified" class="rounded border py-1 px-2 min-w-0 dashboard-summary-panel">
+                            <div class="header-admin-title-row d-flex align-items-center justify-content-between gap-2">
+                                <div class="header-admin-section-title mb-0 min-w-0">
+                                    <i class="fas fa-chart-line me-1"></i>US Economy (BLS)
+                                    <span id="header-estat-latest-period" class="text-muted ms-1"></span>
+                                </div>
+                                <a href="#" class="btn btn-sm btn-outline-primary py-0 px-1 estat-goto-tab flex-shrink-0" data-target-tab="tab-govdata" aria-label="Go to Gov Data tab">More</a>
                             </div>
                             <div id="header-estat-cache-meta" class="mb-0" aria-live="polite"></div>
                             <div id="header-estat-compact-body" class="header-admin-latest mb-1" aria-live="polite">

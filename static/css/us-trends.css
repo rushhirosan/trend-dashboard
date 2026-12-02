@@ -128,7 +128,15 @@ body#trends-us .dashboard-summary-panel#header-admin-unified {
     display: flex;
     flex-direction: column;
 }
-body#trends-us #header-admin-unified .header-admin-cols { padding-top: 0.1rem; padding-right: 3rem; }
+body#trends-us #header-admin-unified .header-admin-title-row {
+    margin-bottom: 0.1rem;
+    min-width: 0;
+}
+body#trends-us #header-admin-unified .header-admin-title-row .estat-goto-tab {
+    font-size: 0.7rem;
+    padding: 0.28rem 0.55rem !important;
+    box-shadow: none;
+}
 body#trends-us #header-admin-unified .header-admin-section-title {
     font-size: 0.7rem;
     line-height: 1.2;
@@ -165,7 +173,6 @@ body#trends-us .header-admin-latest-line {
 }
 @media (max-width: 767.98px) {
     body#trends-us #header-admin-unified {
-        padding-right: 4.25rem;
         max-width: 100%;
         overflow: hidden;
     }

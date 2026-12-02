@@ -222,6 +222,11 @@
     min-width: 0;
 }
 
+/* 空の ul が flex-basis で縦に伸びないようにする */
+.edition-strip__highlights:empty {
+    display: none;
+}
+
 .edition-strip__item {
     font-size: 0.75rem;
     line-height: 1.3;
@@ -273,36 +278,40 @@
 
 @media (max-width: 768px) {
     .edition-strip {
-        padding: 0.35rem 0.5rem;
+        padding: 0.3rem 0.5rem;
     }
 
+    /* メタ＋ハイライト（または空メッセージ）を1行にして横スクロール */
     .edition-strip__inner {
-        flex-direction: column;
-        flex-wrap: nowrap;
-        align-items: stretch;
-        gap: 0.25rem;
-    }
-
-    .edition-strip__meta {
-        flex-wrap: nowrap;
-        min-width: 0;
-    }
-
-    /* NEW/急上昇を縦積みせず1行横スクロールにして帯の高さを抑える */
-    .edition-strip__highlights {
         flex-direction: row;
         flex-wrap: nowrap;
+        align-items: center;
         gap: 0.5rem;
         overflow-x: auto;
         overflow-y: hidden;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: thin;
-        padding-bottom: 0.1rem;
+    }
+
+    .edition-strip__inner::-webkit-scrollbar {
+        height: 3px;
+    }
+
+    .edition-strip__meta {
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        white-space: nowrap;
         min-width: 0;
     }
 
-    .edition-strip__highlights::-webkit-scrollbar {
-        height: 3px;
+    .edition-strip__highlights {
+        flex: 0 0 auto;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+        overflow: visible;
+        min-width: 0;
+        padding-bottom: 0;
     }
 
     .edition-strip__item {
@@ -319,5 +328,7 @@
 
     .edition-strip__empty {
         flex: 0 0 auto;
+        margin: 0;
+        white-space: nowrap;
     }
 }

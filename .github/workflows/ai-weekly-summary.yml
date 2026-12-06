@@ -1,6 +1,7 @@
 # 手動救済用。本線は Fly APScheduler（月曜 06:30 JST, WEEKLY_SUMMARY_ON_FLY）。
 # JP → docs/summaries/weekly/{ISO}.md and weekly/note/{ISO}.md
 # US → docs/summaries/weekly/us/{ISO}.md and weekly/substack/{ISO}.md
+# note/Substack のあと weekly/x_post/{ISO}.md（X 短文）も更新。
 # note/Substack は OPENAI_API_KEY があるとき同週記事コメント付き。
 # If jp+us are already in summary_documents (e.g. Fly then manual), skip all work unless force.
 name: AI weekly summary

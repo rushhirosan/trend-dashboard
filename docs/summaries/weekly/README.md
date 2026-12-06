@@ -91,3 +91,5 @@ docs/summaries/daily/us/2026-05-12.md
 親ドキュメント: [`docs/summaries/README.md`](../README.md)
 
 ブリーフ / note / Substack の前提と仕様: [`brief_note_substack.md`](brief_note_substack.md)。貼る文の見本は [`note_template.md`](note_template.md) と [`substack_template.md`](substack_template.md)。週次ジョブはブリーフに加えて `note/YYYY-Www.md`（jp）と `substack/YYYY-Www.md`（us）を書く。**本線では同週記事コメントまで自動付与**（`WEEKLY_PUBLIC_ARTICLE_COMMENTS`）。コメントが付かない題は出さない。直近約1か月に出した題は後ろへ回す。貼り付けは手動。手直し手順: [`.cursor/skills/weekly-public-post-comments/SKILL.md`](../../../.cursor/skills/weekly-public-post-comments/SKILL.md)。
+
+X 用の短い投稿案（トピック3＋ダッシュボードリンク、JP/EN）は [`x_post/`](x_post/)。**note / Substack 生成の直後**に `weekly_x_post.py` が書く。

@@ -101,7 +101,7 @@ def commit_files(
 
 
 def commit_weekly_summary_files(iso_week: str, *, message: Optional[str] = None) -> bool:
-    """jp/us ブリーフと note/substack を main に載せる。"""
+    """jp/us ブリーフと note/substack / x_post を main に載せる。"""
     stem = (iso_week or "").strip()
     if not stem:
         return False
@@ -110,6 +110,7 @@ def commit_weekly_summary_files(iso_week: str, *, message: Optional[str] = None)
         f"docs/summaries/weekly/us/{stem}.md",
         f"docs/summaries/weekly/note/{stem}.md",
         f"docs/summaries/weekly/substack/{stem}.md",
+        f"docs/summaries/weekly/x_post/{stem}.md",
     ]
     existing = [p for p in paths if (REPO_ROOT / p).is_file()]
     if not existing:

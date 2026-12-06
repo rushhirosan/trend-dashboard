@@ -1,7 +1,7 @@
 """Fly APScheduler 用の週次ブリーフ＋ note/Substack 生成ジョブ。
 
 順序: 既刊スキップ判定 → jp/us 生成（記事コメント付き）→ DB upsert →
-GitHub に md を載せる → メール。
+X 投稿案（note/Substack 由来）→ GitHub に md を載せる → メール。
 GHA schedule の代替。手動救済は ai-weekly-summary.yml の workflow_dispatch。
 """
 
@@ -230,6 +230,20 @@ def run_weekly_summary_job(
             "⚠️ 週次ジョブ: note/Substack 未生成 region=%s（2日ホット無しの可能性）",
             ",".join(missing_public),
         )
+
+    # note / Substack のあとに X 投稿案（トピック3＋ダッシュボード）
+    if result.public_posts:
+        try:
+            from services.summary.weekly_x_post import write_weekly_x_post
+
+            x_path = write_weekly_x_post(stem, force=True)
+            if x_path is not None:
+                logger.info("週次ジョブ: X post を更新 %s", x_path)
+            else:
+                logger.info("週次ジョブ: X post スキップ（トピック無し） iso_week=%s", stem)
+        except Exception as e:
+            logger.exception("週次ジョブ: X post 生成失敗（継続）")
+            logger.warning("⚠️ 週次ジョブ: X post 失敗: %s", e)
 
     if commit_github and result.published:
         try:

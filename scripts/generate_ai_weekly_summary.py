@@ -3088,6 +3088,15 @@ def main() -> int:
     public_path.parent.mkdir(parents=True, exist_ok=True)
     public_path.write_text(public if public.endswith("\n") else public + "\n", encoding="utf-8")
     print(f"wrote {public_path.relative_to(REPO_ROOT)}")
+    # note / Substack のあとに X 案（片方だけでも、ある分を書いておく）
+    try:
+        from services.summary.weekly_x_post import write_weekly_x_post
+
+        x_path = write_weekly_x_post(stem, force=True)
+        if x_path is not None:
+            print(f"wrote {x_path.relative_to(REPO_ROOT)}")
+    except Exception as exc:
+        print(f"x_post skipped: {exc}", file=sys.stderr)
     return 0
 
 

@@ -57,14 +57,16 @@ def test_robots_txt_mentions_llms(app_client):
 
 
 def test_jp_index_head_title_without_body_copy_change(app_client):
-    """SERP向け title は「いまの順位」。先頭にサーバー描画の1位文。長い説明パネルは出さない。"""
+    """SERP向け title は検索トレンド／リアルタイム寄せ。UI本文は変えない。"""
     res = app_client.get("/")
     assert res.status_code == 200
     html = res.get_data(as_text=True)
-    assert "<title>いまの日本トレンド順位 | トレンドダッシュボード</title>" in html
-    assert 'property="og:title" content="いまの日本トレンド順位 | トレンドダッシュボード"' in html
-    assert 'name="twitter:title" content="いまの日本トレンド順位 | トレンドダッシュボード"' in html
+    jp_title = "日本の検索トレンド・話題ランキング（リアルタイム）| トレンドダッシュボード"
+    assert f"<title>{jp_title}</title>" in html
+    assert f'property="og:title" content="{jp_title}"' in html
+    assert f'name="twitter:title" content="{jp_title}"' in html
     assert 'name="description" content="' in html
+    assert "検索ワード" in html
     assert "1位は「" in html or "日本のトレンド順位" in html
     assert 'id="now-ranking"' not in html
     assert "JavaScript を有効にしてください" not in html
@@ -79,18 +81,16 @@ def test_jp_index_head_title_without_body_copy_change(app_client):
 
 
 def test_us_index_head_title_for_gsc_queries(app_client):
-    """英語 title/description は GSC の us trends / real-time / trends dashboard 系向け。"""
+    """英語 title/description は GSC の us trends today / real-time 系向け。"""
     res = app_client.get("/us")
     assert res.status_code == 200
     html = res.get_data(as_text=True)
-    assert "<title>US Trends Dashboard — news, YouTube and Google Trends today</title>" in html
-    assert "Free real-time U.S. trends in one screen." in html
+    us_title = "US trends today — Google, YouTube and news in one screen"
+    assert f"<title>{us_title}</title>" in html
+    assert "Free real-time U.S. trends today in one screen." in html
     assert 'id="now-ranking"' not in html
     assert "Enable JavaScript" not in html
-    assert (
-        'property="og:title" content="US Trends Dashboard — news, YouTube and Google Trends today"'
-        in html
-    )
+    assert f'property="og:title" content="{us_title}"' in html
     assert "What this page covers" not in html
     assert 'id="faq"' not in html
 

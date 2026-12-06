@@ -159,9 +159,9 @@ def build_now_ranking(ssr: Optional[Dict[str, List[dict]]], *, variant: str, now
                 f"{when}. Current U.S. trend ranks for news, YouTube, and Google Trends "
                 "are listed below."
             )
-        # SERP: GSC で見えている us trends / real-time / trends dashboard 系クエリ向け
-        us_title = "US Trends Dashboard — news, YouTube and Google Trends today"
-        us_desc_prefix = "Free real-time U.S. trends in one screen. "
+        # SERP: GSC の us trends today / real-time trends 系クエリ向け
+        us_title = "US trends today — Google, YouTube and news in one screen"
+        us_desc_prefix = "Free real-time U.S. trends today in one screen. "
         return {
             "sentence": sentence,
             "description": _clip_description(us_desc_prefix + sentence),
@@ -182,10 +182,15 @@ def build_now_ranking(ssr: Optional[Dict[str, List[dict]]], *, variant: str, now
             f"{when_ja}の日本のトレンド順位。"
             "ニュース・YouTube・Googleトレンドの1位は、下の一覧です。"
         )
+    # SERP: GSC の 検索トレンド 日本 / 検索ワード ランキング リアルタイム 系向け
+    jp_title = "日本の検索トレンド・話題ランキング（リアルタイム）| トレンドダッシュボード"
+    jp_desc_prefix = (
+        "Google Trends・YouTube・ニュースなど、いまの日本の検索ワードと話題を1画面で。"
+    )
     return {
         "sentence": sentence_ja,
-        "description": _clip_description(sentence_ja),
-        "title": "いまの日本トレンド順位 | トレンドダッシュボード",
+        "description": _clip_description(jp_desc_prefix + sentence_ja),
+        "title": jp_title,
     }
 
 

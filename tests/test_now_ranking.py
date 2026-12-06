@@ -21,12 +21,17 @@ def test_jp_sentence_lists_three_number_ones():
         variant="jp",
         now=NOW,
     )
-    assert got["title"] == "いまの日本トレンド順位 | トレンドダッシュボード"
+    assert got["title"] == (
+        "日本の検索トレンド・話題ランキング（リアルタイム）| トレンドダッシュボード"
+    )
     assert got["sentence"] == (
         "10月17日 19時（JST）の日本。"
         "ニュース1位は「台風のニュース」、YouTube1位は「紹介映像」、Googleトレンド1位は「検索語」。"
     )
-    assert got["description"] == got["sentence"]
+    assert got["description"].startswith(
+        "Google Trends・YouTube・ニュースなど、いまの日本の検索ワードと話題を1画面で。"
+    )
+    assert got["sentence"] in got["description"] or got["description"].endswith("…")
 
 
 def test_jp_sentence_skips_missing_sources():
@@ -58,9 +63,9 @@ def test_us_sentence_prefers_cnn_and_quotes_ranks():
         variant="us",
         now=NOW,
     )
-    assert got["title"] == "US Trends Dashboard — news, YouTube and Google Trends today"
+    assert got["title"] == "US trends today — Google, YouTube and news in one screen"
     assert got["sentence"].startswith("Oct 17, 19:00 JST. Current U.S. trends: ")
-    assert got["description"].startswith("Free real-time U.S. trends in one screen. ")
+    assert got["description"].startswith("Free real-time U.S. trends today in one screen. ")
     assert 'news #1 is "CNN lead"' in got["sentence"]
     assert "Wire lead" not in got["sentence"]
     assert 'YouTube #1 is "A video"' in got["sentence"]

@@ -56,7 +56,7 @@ Product philosophy and conventions live in `.cursor/rules/trend-dashboard.mdc`. 
 | Path | Role |
 |------|------|
 | `docs/summary_pattern_a_phase1.md` | **Paid summary experiment (Pattern A, phase 1)**: daily/weekly deliverable timeboxes, copy-paste templates, checklists, exit criteria. Use when the user asks about 有料サマリー, 日次/週次, フェーズ1, or delivery SLAs. |
-| `docs/summaries/` | **Markdown drafts** (`daily/`, `weekly/`). AI 日次本線: Fly `daily_summary_job`（08:30 JST）+ 手動救済 `ai-daily-summary.yml`。AI 週次本線: Fly `weekly_summary_job`（月曜 04:00 JST・記事コメント付き）+ 手動救済 `ai-weekly-summary.yml`。運用は `docs/summaries/README.md`。コメント手直しは skill `weekly-public-post-comments`（救済用）。 |
+| `docs/summaries/` | **Markdown drafts** (`daily/`, `weekly/`). AI 日次本線: Fly `daily_summary_job`（08:30 JST）+ 手動救済 `ai-daily-summary.yml`。AI 週次本線: Fly `weekly_summary_job`（月曜 06:30 JST・記事コメント付き）+ 手動救済 `ai-weekly-summary.yml`。運用は `docs/summaries/README.md`。コメント手直しは skill `weekly-public-post-comments`（救済用）。 |
 
 ## When adding a feature
 

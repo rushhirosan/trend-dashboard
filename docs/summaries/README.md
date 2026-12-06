@@ -47,12 +47,12 @@
 
 ### 週次のタイムライン（JST）
 
-**W1（先週）の月曜〜日曜**をまとめ、**W2（翌週）の月曜 4:00** に Fly が週次を生成する。
+**W1（先週）の月曜〜日曜**をまとめ、**W2（翌週）の月曜 6:30** に Fly が週次を生成する。
 
 例: W20 = 月 **5/11** 〜 日 **5/17** をまとめ、**5/18（月）** に `weekly/2026-W20.md` を生成:
 
 1. 日曜観測日 `2026-05-17` の日次メールは **月曜 5/18 9:00–10:00**（Fly 08:30 ジョブ）。
-2. **本線（Fly）**: 月曜 **04:00 JST**（`WEEKLY_SUMMARY_ON_FLY`）。jp/us 生成 → 記事コメント付き note/Substack → `summary_documents` upsert → GitHub に md を載せる → メール。
+2. **本線（Fly）**: 月曜 **06:30 JST**（`WEEKLY_SUMMARY_ON_FLY`）。jp/us 生成 → 記事コメント付き note/Substack → `summary_documents` upsert → GitHub に md を載せる → メール。
 3. **欠走検知（Fly）**: 月曜 **08:00 JST**。無いとき Discord。
 4. **手動救済（GHA）**: Actions **AI weekly summary** は `workflow_dispatch` のみ（schedule なし）。
 5. 配信目標は [`summary_pattern_a_phase1.md`](../summary_pattern_a_phase1.md) のとおり **月曜朝**。

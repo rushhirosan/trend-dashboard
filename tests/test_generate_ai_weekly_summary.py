@@ -1515,6 +1515,90 @@ def test_prefer_fresh_fills_with_stale_when_needed(gaws):
     assert [t["title"] for t in got] == ["HUNTER×HUNTER 39", "古河電気工業"]
 
 
+def test_build_public_weekly_post_keeps_three_when_comments_sparse(gaws, monkeypatch):
+    """記事コメントが1件だけでも、候補があれば最大3件出す。"""
+    gaws.configure_weekly_region("jp")
+
+    def fake_enrich(topics, **kwargs):
+        assert kwargs.get("require_comment") is False
+        out = []
+        for topic in topics:
+            row = dict(topic)
+            if topic.get("title") == "コメントあり":
+                row["comment"] = (
+                    "12月1日、例は、テスト記事だ、と書きました。 "
+                    "https://news.example/c"
+                )
+            out.append(row)
+        return out[: kwargs.get("limit", 3)]
+
+    monkeypatch.setattr(
+        "services.summary.weekly_public_comments.enrich_public_topics_with_article_comments",
+        fake_enrich,
+    )
+    monkeypatch.setattr(
+        "services.summary.weekly_public_comments.article_comments_enabled",
+        lambda: True,
+    )
+    monkeypatch.setattr(gaws, "_attach_public_page_comments", lambda topics: None)
+
+    category = {
+        "jp": [
+            {
+                "category": "テック・開発",
+                "items": [
+                    {
+                        "label": "題A",
+                        "day_count": 3,
+                        "series_key": "qiita_jp",
+                        "weekly_score": 90,
+                        "link_line": "[題A](https://example.com/a)（Qiita）",
+                        "rank_display_by_day": {
+                            "2026-12-01": "7時1位 → 13時1位 → 19時1位",
+                            "2026-12-02": "7時2位 → 13時2位 → 19時2位",
+                        },
+                    },
+                    {
+                        "label": "コメントあり",
+                        "day_count": 2,
+                        "series_key": "qiita_jp",
+                        "weekly_score": 80,
+                        "link_line": "[コメントあり](https://example.com/c)（Qiita）",
+                        "rank_display_by_day": {
+                            "2026-12-01": "7時3位 → 13時3位 → 19時3位",
+                            "2026-12-03": "7時3位 → 13時3位 → 19時3位",
+                        },
+                    },
+                    {
+                        "label": "題C",
+                        "day_count": 2,
+                        "series_key": "youtube_jp",
+                        "weekly_score": 70,
+                        "link_line": "[題C](https://example.com/c2)（YouTube）",
+                        "rank_display_by_day": {
+                            "2026-12-05": "7時4位 → 13時4位 → 19時4位",
+                            "2026-12-06": "7時1位 → 13時1位 → 19時1位",
+                        },
+                    },
+                ],
+            }
+        ]
+    }
+    text = gaws.build_public_weekly_post(
+        {"jp": []},
+        category,
+        date(2026, 11, 30),
+        date(2026, 12, 6),
+        enrich_article_comments=True,
+    )
+    assert "先週のホットトピック3つ" in text
+    assert "1. 題A（Qiita）" in text
+    assert "2. コメントあり（Qiita）" in text
+    assert "3. 題C（YouTube）" in text
+    assert "と書きました" in text
+    assert "コメントがある話題は" in text
+
+
 def test_build_public_weekly_post_skips_titles_from_recent_month(
     gaws, tmp_path, monkeypatch
 ):

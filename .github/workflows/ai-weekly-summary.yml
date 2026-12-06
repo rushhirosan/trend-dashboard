@@ -1,4 +1,4 @@
-# 手動救済用。本線は Fly APScheduler（月曜 04:00 JST, WEEKLY_SUMMARY_ON_FLY）。
+# 手動救済用。本線は Fly APScheduler（月曜 06:30 JST, WEEKLY_SUMMARY_ON_FLY）。
 # JP → docs/summaries/weekly/{ISO}.md and weekly/note/{ISO}.md
 # US → docs/summaries/weekly/us/{ISO}.md and weekly/substack/{ISO}.md
 # note/Substack は OPENAI_API_KEY があるとき同週記事コメント付き。

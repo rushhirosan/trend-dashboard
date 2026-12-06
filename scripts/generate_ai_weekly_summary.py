@@ -11,7 +11,8 @@
 同じ実行で note（jp）と Substack（us）の貼る文も書く。
 ``docs/summaries/weekly/note/YYYY-Www.md`` と ``docs/summaries/weekly/substack/YYYY-Www.md``。
 ``WEEKLY_PUBLIC_ARTICLE_COMMENTS``（既定オン＋ ``OPENAI_API_KEY``）のとき、同週記事コメントまで付ける。
-2日以上のホットが0件、またはコメント可能な題が0件の週は記事ファイルを出さない。
+コメントが付かない題も順位＋URL／ページ要旨で残し、最大3件まで出す。
+2日以上のホットが0件の週は記事ファイルを出さない。
 
 ``--use-llm`` で従来の OpenAI 編集 JSON 生成（メール本文から編集セクションは除外）。
 ``--daily-only`` はレガシー（日次 md のみ・要 ``--use-llm``）。
@@ -2249,7 +2250,7 @@ def render_public_weekly_markdown(
             f"トレンドに2日以上残った話題の上位{count}です。"
             "順位はその週の観測結果です。"
             "シンプルに先週のホットトピックを簡単に振り返れる記事にしています。"
-            "コメントは、同じ週に出た公開記事に書いてあることだけを記載しています。"
+            "コメントがある話題は、同じ週に出た公開記事に書いてあることだけを記載しています。"
         )
         footer = (
             "日々の順位はこちらです。 "
@@ -2368,14 +2369,14 @@ def build_public_weekly_post(
     fetch_comments: bool = False,
     enrich_article_comments: Optional[bool] = None,
 ) -> str:
-    """2日以上のホットから note / Substack 用3件を選ぶ。
+    """2日以上のホットから note / Substack 用最大3件を選ぶ。
 
     ブリーフのホット順位はそのまま。公開記事だけ直近約1か月に出した題を後ろへ回し、
     毎週同じ顔ぶれになりにくくする（足りなければ既出題で埋める）。
 
     ``enrich_article_comments``（既定: OPENAI_API_KEY があり
-    WEEKLY_PUBLIC_ARTICLE_COMMENTS がオフでない）のときは、同週の公開記事を探して
-    skill 形式のコメントを付けた題だけを最大3件出す。付かない題は出さない。
+    WEEKLY_PUBLIC_ARTICLE_COMMENTS がオフでない）のときは、選んだ題に同週記事コメントを
+    付けられるだけ付ける。付かない題も落とさず、順位＋URL／ページ要旨で最大3件出す。
     """
     topics = build_mechanical_weekly_hot_topics(
         weekly_rising,
@@ -2388,6 +2389,7 @@ def build_public_weekly_post(
         load_previous_public_topic_keys(mon),
         limit=PUBLIC_HOT_CANDIDATE_POOL,
     )
+    topics = topics[:PUBLIC_HOT_MAX]
     if enrich_article_comments is None:
         try:
             from services.summary.weekly_public_comments import article_comments_enabled
@@ -2408,14 +2410,12 @@ def build_public_weekly_post(
                 week_mon=mon,
                 week_sun=sun,
                 limit=PUBLIC_HOT_MAX,
+                require_comment=False,
             )
         except Exception as exc:
             print(f"article comment enrich failed: {exc}", file=sys.stderr)
-            topics = []
-    else:
-        topics = topics[:PUBLIC_HOT_MAX]
-        if fetch_comments:
-            _attach_public_page_comments(topics)
+    if fetch_comments or enrich_article_comments:
+        _attach_public_page_comments(topics)
     return render_public_weekly_markdown(
         topics, mon, sun, iso_week=iso_week_stem(mon)
     )

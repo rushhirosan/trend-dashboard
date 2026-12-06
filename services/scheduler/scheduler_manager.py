@@ -771,13 +771,13 @@ class TrendsScheduler:
                 ):
                     try:
                         weekly_summary_hour = int(
-                            os.getenv("WEEKLY_SUMMARY_HOUR_JST", "4")
+                            os.getenv("WEEKLY_SUMMARY_HOUR_JST", "6")
                         )
                         weekly_summary_minute = int(
-                            os.getenv("WEEKLY_SUMMARY_MINUTE_JST", "0")
+                            os.getenv("WEEKLY_SUMMARY_MINUTE_JST", "30")
                         )
                     except (TypeError, ValueError):
-                        weekly_summary_hour, weekly_summary_minute = 4, 0
+                        weekly_summary_hour, weekly_summary_minute = 6, 30
                     weekly_summary_hour = max(0, min(23, weekly_summary_hour))
                     weekly_summary_minute = max(0, min(59, weekly_summary_minute))
                     self.scheduler.add_job(
@@ -828,7 +828,7 @@ class TrendsScheduler:
                     " 03:00 JST にスナップショット保持クリーンアップ。"
                     " 08:30 JST 前後に日次サマリー生成（DAILY_SUMMARY_ON_FLY）。"
                     " 10:00 JST に日次サマリー欠走チェック。"
-                    " 月曜 04:00 JST 前後に週次サマリー生成（WEEKLY_SUMMARY_ON_FLY）。"
+                    " 月曜 06:30 JST 前後に週次サマリー生成（WEEKLY_SUMMARY_ON_FLY）。"
                     " 月曜 08:00 JST に週次サマリー欠走チェック",
                     gap_retry_minute,
                 )
@@ -2582,7 +2582,7 @@ class TrendsScheduler:
         )
 
     def _run_weekly_summary_job(self) -> None:
-        """月曜 04:00 JST: 直前 ISO 週の週次を生成し DB・GitHub・メールへ。"""
+        """月曜 06:30 JST: 直前 ISO 週の週次を生成し DB・GitHub・メールへ。"""
         from services.summary.weekly_summary_job import run_weekly_summary_job
 
         try:
@@ -2665,7 +2665,7 @@ class TrendsScheduler:
             "warning",
             "⚠️ 週次ブリーフが未着です",
             (
-                f"Fly 週次ジョブ（月曜 04:00 JST）が {doc_id} を 08:00 JST までに "
+                f"Fly 週次ジョブ（月曜 06:30 JST）が {doc_id} を 08:00 JST までに "
                 f"summary_documents へ載せていません（{', '.join(missing)}）。"
                 "Actions → AI weekly summary → Run workflow で手動救済してください。"
             ),

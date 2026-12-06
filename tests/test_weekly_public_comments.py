@@ -128,6 +128,53 @@ def test_enrich_selects_topics_with_mocked_search_and_llm(monkeypatch):
     assert "news.example/film" in out[0]["comment"]
 
 
+def test_enrich_keeps_topics_without_comment_when_not_required(monkeypatch):
+    mon, sun = date(2026, 11, 23), date(2026, 11, 29)
+    topics = [
+        {"title": "Weak Only", "url": "https://www.google.com/search?q=w"},
+        {"title": "Good Film", "url": "https://www.google.com/search?q=g"},
+        {"title": "Also Bare", "url": "https://www.youtube.com/watch?v=2"},
+    ]
+
+    def fake_search(query, **kwargs):
+        if "Good Film" in query:
+            return [{"title": "Film news", "url": "https://news.example/film", "source": "CBC"}]
+        return []
+
+    def fake_fetch(url):
+        if "film" in url:
+            return url, "The film passed one hundred million dollars at the worldwide box office this week."
+        return "", ""
+
+    def fake_llm(**kwargs):
+        return (
+            "11月25日、CBCは、映画の世界興行収入が1億ドルを超えた、と書きました。 "
+            f"{kwargs['article_url']}"
+        )
+
+    monkeypatch.setattr(
+        "services.summary.weekly_public_comments._call_openai_comment",
+        fake_llm,
+    )
+
+    out = enrich_public_topics_with_article_comments(
+        topics,
+        region="jp",
+        week_mon=mon,
+        week_sun=sun,
+        limit=3,
+        api_key="sk-test",
+        model="gpt-4o-mini",
+        search_fn=fake_search,
+        fetch_fn=fake_fetch,
+        require_comment=False,
+    )
+    assert [t["title"] for t in out] == ["Weak Only", "Good Film", "Also Bare"]
+    assert "comment" not in out[0] or not out[0].get("comment")
+    assert is_strong_article_comment(out[1]["comment"], region="jp")
+    assert not out[2].get("comment")
+
+
 def test_build_search_query_region():
     q = build_search_query("FUJI", region="jp", week_mon=date(2026, 11, 23), week_sun=date(2026, 11, 29))
     assert "FUJI" in q and "11月" in q

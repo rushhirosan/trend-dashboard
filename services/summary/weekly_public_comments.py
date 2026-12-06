@@ -400,15 +400,19 @@ def enrich_public_topics_with_article_comments(
     model: Optional[str] = None,
     search_fn: Callable[..., List[Dict[str, str]]] = search_google_news,
     fetch_fn: Callable[..., Tuple[str, str]] = fetch_page_evidence,
+    require_comment: bool = True,
 ) -> List[Dict[str, Any]]:
-    """候補プールから、強いコメントが付いた題を最大 limit 件返す。
+    """候補から記事コメントを付け、最大 limit 件返す。
 
-    コメントできない題は落とす（順位だけの公開を避ける）。
+    ``require_comment=True``（既定）: コメントできない題は落とす。
+    ``require_comment=False``: 候補順を保ったまま最大 limit 件残し、付く題だけコメントを載せる。
     """
     key = (api_key or openai_api_key()).strip()
     if not key:
         logger.warning("article comments skipped: no OPENAI_API_KEY")
-        return []
+        if require_comment:
+            return []
+        return [dict(t) for t in list(topics)[: max(0, limit)]]
     mdl = (model or os.getenv("OPENAI_SUMMARY_MODEL") or "gpt-4o-mini").strip()
     selected: List[Dict[str, Any]] = []
     for topic in topics:
@@ -430,9 +434,12 @@ def enrich_public_topics_with_article_comments(
         )
         if not comment:
             logger.info(
-                "skip topic without article comment: %s",
+                "topic without article comment: %s",
                 _topic_label(topic)[:80],
             )
+            if require_comment:
+                continue
+            selected.append(dict(topic))
             continue
         row = dict(topic)
         row["comment"] = comment

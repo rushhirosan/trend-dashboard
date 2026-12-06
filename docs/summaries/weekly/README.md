@@ -72,7 +72,7 @@ docs/summaries/daily/2026-05-12.md  … 月曜の business_day
 docs/summaries/daily/us/2026-05-12.md
 ```
 
-日次の `YYYY-MM-DD` は **観測日（business_day）** であり、発行日ではありません（日曜分のメールは **翌週月曜 9:00 JST頃**。cron は 06:50）。週次ジョブは **月曜 4:00** にスナップショットから書く。日曜の日次 Markdown は、この時刻にはまだ無いことがある。欠けた日は `missing_daily_dates` に入る。
+日次の `YYYY-MM-DD` は **観測日（business_day）** であり、発行日ではありません（日曜分のメールは **翌週月曜 9:00 JST頃**。日次 Fly は 08:30）。週次ジョブは **月曜 6:30** にスナップショットから書く。日曜の日次 Markdown は、この時刻にはまだ無いことがある。欠けた日は `missing_daily_dates` に入る。
 
 欠けている日は `missing_daily_dates` に記録され、プロンプト上は「（ファイルなし）」として渡されます。
 
@@ -84,7 +84,7 @@ docs/summaries/daily/us/2026-05-12.md
 
 ## 自動化
 
-- **本線**: Fly APScheduler **月曜 04:00 JST**（`services/summary/weekly_summary_job.py`）。記事コメント付き note/Substack まで同じジョブ。
+- **本線**: Fly APScheduler **月曜 06:30 JST**（`services/summary/weekly_summary_job.py`）。記事コメント付き note/Substack まで同じジョブ。
 - **手動救済**: `.github/workflows/ai-weekly-summary.yml`（`workflow_dispatch` のみ）。
 - 手動 Run のあとに遅延 cron が来た場合、**jp+us がすでに DB にあれば生成・メールをスキップ**（`workflow_dispatch` の `force` で上書き可）。
 

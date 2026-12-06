@@ -11,8 +11,9 @@ description: >-
 
 ## Primary path (do not reinvent)
 
-**Fly** `weekly_summary_job`（月曜 04:00 JST）が順位＋同週記事コメント付きの
-`note/YYYY-Www.md` / `substack/YYYY-Www.md` を出す。人が貼るだけが本線。
+**Fly** `weekly_summary_job`（月曜 06:30 JST）が順位＋同週記事コメント付きの
+`note/YYYY-Www.md` / `substack/YYYY-Www.md` を出す（最大3件。コメントが付かない題も
+順位＋URL／要旨で残す）。人が貼るだけが本線。
 
 この skill は **自動コメントが弱い・欠けている週の救済**、またはユーザーが
 明示的に直してほしいときだけ使う。

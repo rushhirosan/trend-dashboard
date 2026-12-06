@@ -83,6 +83,26 @@ def _within_retention(kind: str, doc_id: str, *, today: Optional[date] = None) -
     return monday >= weekly_summary_cutoff(today=today)
 
 
+def is_summary_retention_expired(
+    kind: str, doc_id: str, *, today: Optional[date] = None
+) -> bool:
+    """形式が正しく、公開保持期間を過ぎているときだけ True。
+
+    不正 ID は False（呼び出し側は通常どおり 404）。
+    True のときは 410 Gone を返す想定（インデックス再滞留の防止）。
+    """
+    kind = (kind or "").strip().lower()
+    if kind == "daily":
+        if not _DAILY_DATE_RE.match(doc_id or ""):
+            return False
+        return not _within_retention("daily", doc_id, today=today)
+    if kind == "weekly":
+        if not _WEEKLY_ID_RE.match(doc_id or ""):
+            return False
+        return not _within_retention("weekly", doc_id, today=today)
+    return False
+
+
 def _doc_dir(kind: str, region: str) -> Path:
     return _daily_dir(region) if kind == "daily" else _weekly_dir(region)
 

@@ -483,9 +483,47 @@ def create_app():
             weekly_retention_days=weekly_summary_retention_days(),
         )
 
+    def _summary_gone_response(region):
+        """保持期間超過のサマリー URL は 410 + noindex（インデックス再滞留防止）。"""
+        from flask import Response
+
+        is_us = region == 'us'
+        pfx = '/us' if is_us else ''
+        if is_us:
+            title = 'Brief no longer published | Trends Dashboard'
+            body = (
+                '<p>This trend brief is past its public preview window and is no longer available.</p>'
+                f'<p><a href="{pfx}/summaries">Browse recent briefs</a></p>'
+            )
+            lang = 'en'
+        else:
+            title = '公開終了したブリーフ | トレンドダッシュボード'
+            body = (
+                '<p>このトレンドブリーフは公開期間を終了したため、表示できません。</p>'
+                f'<p><a href="{pfx}/summaries">直近のブリーフ一覧へ</a></p>'
+            )
+            lang = 'ja'
+        html = (
+            f'<!DOCTYPE html><html lang="{lang}"><head>'
+            '<meta charset="UTF-8">'
+            '<meta name="robots" content="noindex, follow">'
+            f'<title>{title}</title>'
+            f'<link rel="canonical" href="{AppConfig.PUBLIC_BASE_URL}{pfx}/summaries">'
+            '</head><body>'
+            f'<h1>{title}</h1>{body}'
+            '</body></html>'
+        )
+        return Response(html, status=410, mimetype='text/html; charset=utf-8')
+
     def _render_summary_daily_thumb(region, date_str):
         from flask import Response, abort
-        from services.summary.summary_pages import load_daily_page, read_daily_thumb
+        from services.summary.summary_pages import (
+            is_summary_retention_expired,
+            load_daily_page,
+            read_daily_thumb,
+        )
+        if is_summary_retention_expired('daily', date_str):
+            return _summary_gone_response(region)
         allow_draft = app.config.get('AI_SUMMARY_FAKE_DOOR_ALLOW_DRAFT', False)
         page = load_daily_page(date_str, region=region, allow_draft=allow_draft)
         if not page or not page.get('thumb_url'):
@@ -502,7 +540,13 @@ def create_app():
 
     def _render_summary_daily(region, date_str):
         from flask import abort
-        from services.summary.summary_pages import load_daily_page, daily_neighbors
+        from services.summary.summary_pages import (
+            daily_neighbors,
+            is_summary_retention_expired,
+            load_daily_page,
+        )
+        if is_summary_retention_expired('daily', date_str):
+            return _summary_gone_response(region)
         allow_draft = app.config.get('AI_SUMMARY_FAKE_DOOR_ALLOW_DRAFT', False)
         page = load_daily_page(date_str, region=region, allow_draft=allow_draft)
         if not page:
@@ -518,7 +562,13 @@ def create_app():
 
     def _render_summary_weekly(region, week_id):
         from flask import abort
-        from services.summary.summary_pages import load_weekly_page, weekly_neighbors
+        from services.summary.summary_pages import (
+            is_summary_retention_expired,
+            load_weekly_page,
+            weekly_neighbors,
+        )
+        if is_summary_retention_expired('weekly', week_id):
+            return _summary_gone_response(region)
         allow_draft = app.config.get('AI_SUMMARY_FAKE_DOOR_ALLOW_DRAFT', False)
         page = load_weekly_page(week_id, region=region, allow_draft=allow_draft)
         if not page:
@@ -560,7 +610,7 @@ def create_app():
             try:
                 return _render_summary_daily_thumb('jp', date_str)
             except Exception as e:
-                if getattr(e, 'code', None) == 404:
+                if getattr(e, 'code', None) in (404, 410):
                     raise
                 logger.error(f"❌ 日次サムネ応答エラー: {e}", exc_info=True)
                 return f"Error rendering daily thumb: {e}", 500
@@ -571,7 +621,7 @@ def create_app():
             try:
                 return _render_summary_daily_thumb('us', date_str)
             except Exception as e:
-                if getattr(e, 'code', None) == 404:
+                if getattr(e, 'code', None) in (404, 410):
                     raise
                 logger.error(f"❌ US日次サムネ応答エラー: {e}", exc_info=True)
                 return f"Error rendering US daily thumb: {e}", 500
@@ -579,11 +629,10 @@ def create_app():
         @app.route('/summaries/daily/<date_str>')
         def summary_daily(date_str):
             """日次サマリーの無料プレビューページ（JP・過去分・approved のみ／ローカルは draft も可）"""
-            from flask import abort
             try:
                 return _render_summary_daily('jp', date_str)
             except Exception as e:
-                if getattr(e, 'code', None) == 404:
+                if getattr(e, 'code', None) in (404, 410):
                     raise
                 logger.error(f"❌ 日次サマリーページレンダリングエラー: {e}", exc_info=True)
                 return f"Error rendering daily summary page: {e}", 500
@@ -591,11 +640,10 @@ def create_app():
         @app.route('/us/summaries/daily/<date_str>')
         def summary_daily_us(date_str):
             """日次サマリーの無料プレビューページ（US）"""
-            from flask import abort
             try:
                 return _render_summary_daily('us', date_str)
             except Exception as e:
-                if getattr(e, 'code', None) == 404:
+                if getattr(e, 'code', None) in (404, 410):
                     raise
                 logger.error(f"❌ US日次サマリーページレンダリングエラー: {e}", exc_info=True)
                 return f"Error rendering US daily summary page: {e}", 500
@@ -606,11 +654,10 @@ def create_app():
         @app.route('/summaries/weekly/<week_id>')
         def summary_weekly(week_id):
             """週次サマリーの無料プレビューページ（JP・先週分・approved のみ／ローカルは draft も可）"""
-            from flask import abort
             try:
                 return _render_summary_weekly('jp', week_id)
             except Exception as e:
-                if getattr(e, 'code', None) == 404:
+                if getattr(e, 'code', None) in (404, 410):
                     raise
                 logger.error(f"❌ 週次サマリーページレンダリングエラー: {e}", exc_info=True)
                 return f"Error rendering weekly summary page: {e}", 500
@@ -618,11 +665,10 @@ def create_app():
         @app.route('/us/summaries/weekly/<week_id>')
         def summary_weekly_us(week_id):
             """週次サマリーの無料プレビューページ（US）"""
-            from flask import abort
             try:
                 return _render_summary_weekly('us', week_id)
             except Exception as e:
-                if getattr(e, 'code', None) == 404:
+                if getattr(e, 'code', None) in (404, 410):
                     raise
                 logger.error(f"❌ US週次サマリーページレンダリングエラー: {e}", exc_info=True)
                 return f"Error rendering US weekly summary page: {e}", 500

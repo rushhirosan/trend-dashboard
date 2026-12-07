@@ -20,7 +20,9 @@ _URL_RE = re.compile(r"https?://[^\s<>\]]+")
 _SRC_FULLWIDTH_RE = re.compile(r"（([^）]+)）\s*$")
 _DASHBOARD_HOST = "trends-dashboard.com"
 
-_JP_TITLE_MAX = 28
+# JP 貼り付けはソース無し・句読点で切る（無料枠向け）。EN はソース短名付き。
+_JP_TITLE_MAX = 40
+_JP_TITLE_MIN_CUT = 12
 _EN_TITLE_MAX = 36
 _EN_MONTHS = (
     "Jan",
@@ -181,7 +183,7 @@ def _dashboard_url(stem: str, *, region: str) -> str:
 
 
 def _short_source(source: str) -> str:
-    """X 用にソース名を短く（半角括弧前提）。"""
+    """EN 貼り付け用にソース名を短く（半角括弧前提）。"""
     s = (source or "").strip()
     s = re.sub(r"\s*\((?:US|EN|JP)\)\s*$", "", s, flags=re.I).strip()
     aliases = {
@@ -191,6 +193,24 @@ def _short_source(source: str) -> str:
         "Qiita": "Qiita",
     }
     return aliases.get(s, s)
+
+
+def _jp_paste_title(title: str) -> str:
+    """日本語 X 用の短題。ソース無し。『！？、 で自然に切る（…は付けない）。"""
+    t = re.sub(r"[ \t]+", " ", (title or "").strip())
+    if not t:
+        return ""
+    # 長短に関わらず構造で切る（『地獄怨恨』前・！前・読点など）
+    for sep in ("『", "！", "？", "、"):
+        idx = t.find(sep)
+        if idx < _JP_TITLE_MIN_CUT:
+            continue
+        candidate = t[:idx].rstrip()
+        if len(candidate) <= _JP_TITLE_MAX:
+            return candidate
+    if len(t) <= _JP_TITLE_MAX:
+        return t
+    return t[:_JP_TITLE_MAX].rstrip()
 
 
 def _line_with_source(title: str, source: str, *, limit: int) -> str:
@@ -204,15 +224,14 @@ def _line_with_source(title: str, source: str, *, limit: int) -> str:
 def _paste_block_jp(
     topics: list[dict[str, str]], *, stem: str, mon: date, sun: date
 ) -> str:
-    lines = [f"先週のホット{len(topics)}つ（{_jp_range_label(mon, sun)}）"]
+    # 実測で入った型: 先週の3つ (M/D–M/D) / 題のみ / Re: + URL
+    lines = [f"先週の{len(topics)}つ ({_jp_range_label(mon, sun)})"]
     for i, t in enumerate(topics, 1):
-        lines.append(
-            f"{i}. {_line_with_source(t['title'], t.get('source') or '', limit=_JP_TITLE_MAX)}"
-        )
+        lines.append(f"{i}. {_jp_paste_title(t['title'])}")
         url = (t.get("url") or "").strip()
         if url:
             lines.append(url)
-    lines.append("ダッシュボード")
+    lines.append("Re:")
     lines.append(_dashboard_url(stem, region="jp"))
     return "\n".join(lines)
 

@@ -71,7 +71,25 @@ def test_parse_public_post_topics_en_halfwidth_source():
     assert "nbcnews.com" in topics[1]["url"]
 
 
-def test_render_uses_halfwidth_parens_and_utm_x():
+def test_render_jp_paste_matches_short_form():
+    from datetime import date
+
+    from services.summary.weekly_x_post import _paste_block_jp
+
+    jp = parse_public_post_topics(NOTE_SAMPLE)
+    paste = _paste_block_jp(
+        jp, stem="2026-W49", mon=date(2026, 11, 30), sun=date(2026, 12, 6)
+    )
+    assert paste.startswith("先週の3つ (11/30–12/6)")
+    assert "1. Reactを使っているそこの学生エンジニア諸君" in paste
+    assert "(Qiita)" not in paste
+    assert "（Qiita）" not in paste
+    assert "Re:\nhttps://trends-dashboard.com/?utm_source=x" in paste
+    assert "Spring Boot" not in paste
+    assert "地獄怨恨" not in paste
+
+
+def test_render_uses_utm_x_and_en_block():
     from datetime import date
 
     jp = parse_public_post_topics(NOTE_SAMPLE)
@@ -83,12 +101,11 @@ def test_render_uses_halfwidth_parens_and_utm_x():
         mon=date(2026, 11, 30),
         sun=date(2026, 12, 6),
     )
-    assert "(Qiita)" in text
-    assert "（Qiita）" not in text
     assert "utm_source=x" in text
     assert "utm_campaign=2026-W49" in text
-    assert "先週のホット" in text
+    assert "先週の3つ" in text
     assert "Hot topics" in text
+    assert "Re:" in text
 
 
 def test_write_weekly_x_post_from_files(tmp_path: Path):
@@ -106,7 +123,7 @@ def test_write_weekly_x_post_from_files(tmp_path: Path):
     assert path.is_file()
     body = path.read_text(encoding="utf-8")
     assert "X post — 2026-W49" in body
-    assert "(Qiita)" in body
+    assert "先週の3つ" in body
     assert "Passion Struck" in body
 
 

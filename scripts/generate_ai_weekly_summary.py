@@ -11,8 +11,8 @@
 同じ実行で note（jp）と Substack（us）の貼る文も書く。
 ``docs/summaries/weekly/note/YYYY-Www.md`` と ``docs/summaries/weekly/substack/YYYY-Www.md``。
 ``WEEKLY_PUBLIC_ARTICLE_COMMENTS``（既定オン＋ ``OPENAI_API_KEY``）のとき、同週記事コメントまで付ける。
-コメントが付かない題も順位＋URL／ページ要旨で残し、最大3件まで出す。
-2日以上のホットが0件の週は記事ファイルを出さない。
+ホットは全件コメント必須（付かない題は候補プールから次を試して落とす）。最大3件。
+2日以上のホットが0件の週、またはコメント付きが0件の週は記事ファイルを出さない。
 
 ``--use-llm`` で従来の OpenAI 編集 JSON 生成（メール本文から編集セクションは除外）。
 ``--daily-only`` はレガシー（日次 md のみ・要 ``--use-llm``）。
@@ -2375,8 +2375,8 @@ def build_public_weekly_post(
     毎週同じ顔ぶれになりにくくする（足りなければ既出題で埋める）。
 
     ``enrich_article_comments``（既定: OPENAI_API_KEY があり
-    WEEKLY_PUBLIC_ARTICLE_COMMENTS がオフでない）のときは、選んだ題に同週記事コメントを
-    付けられるだけ付ける。付かない題も落とさず、順位＋URL／ページ要旨で最大3件出す。
+    WEEKLY_PUBLIC_ARTICLE_COMMENTS がオフでない）のときは、候補プールから同週記事コメントが
+    付く題だけを最大3件選ぶ（付かない題は落とす）。
     """
     topics = build_mechanical_weekly_hot_topics(
         weekly_rising,
@@ -2389,7 +2389,6 @@ def build_public_weekly_post(
         load_previous_public_topic_keys(mon),
         limit=PUBLIC_HOT_CANDIDATE_POOL,
     )
-    topics = topics[:PUBLIC_HOT_MAX]
     if enrich_article_comments is None:
         try:
             from services.summary.weekly_public_comments import article_comments_enabled
@@ -2410,12 +2409,15 @@ def build_public_weekly_post(
                 week_mon=mon,
                 week_sun=sun,
                 limit=PUBLIC_HOT_MAX,
-                require_comment=False,
+                require_comment=True,
             )
         except Exception as exc:
             print(f"article comment enrich failed: {exc}", file=sys.stderr)
-    if fetch_comments or enrich_article_comments:
-        _attach_public_page_comments(topics)
+            topics = []
+    else:
+        topics = topics[:PUBLIC_HOT_MAX]
+        if fetch_comments:
+            _attach_public_page_comments(topics)
     return render_public_weekly_markdown(
         topics, mon, sun, iso_week=iso_week_stem(mon)
     )

@@ -1515,20 +1515,22 @@ def test_prefer_fresh_fills_with_stale_when_needed(gaws):
     assert [t["title"] for t in got] == ["HUNTER×HUNTER 39", "古河電気工業"]
 
 
-def test_build_public_weekly_post_keeps_three_when_comments_sparse(gaws, monkeypatch):
-    """記事コメントが1件だけでも、候補があれば最大3件出す。"""
+def test_build_public_weekly_post_requires_article_comments(gaws, monkeypatch):
+    """記事コメントが付かない題は落とす。候補プールからコメント付きだけ出す。"""
     gaws.configure_weekly_region("jp")
 
     def fake_enrich(topics, **kwargs):
-        assert kwargs.get("require_comment") is False
+        assert kwargs.get("require_comment") is True
+        assert len(topics) >= 3
         out = []
         for topic in topics:
+            if topic.get("title") != "コメントあり":
+                continue
             row = dict(topic)
-            if topic.get("title") == "コメントあり":
-                row["comment"] = (
-                    "12月1日、例は、テスト記事だ、と書きました。 "
-                    "https://news.example/c"
-                )
+            row["comment"] = (
+                "12月1日、例は、テスト記事だ、と書きました。 "
+                "https://news.example/c"
+            )
             out.append(row)
         return out[: kwargs.get("limit", 3)]
 
@@ -1540,7 +1542,6 @@ def test_build_public_weekly_post_keeps_three_when_comments_sparse(gaws, monkeyp
         "services.summary.weekly_public_comments.article_comments_enabled",
         lambda: True,
     )
-    monkeypatch.setattr(gaws, "_attach_public_page_comments", lambda topics: None)
 
     category = {
         "jp": [
@@ -1591,10 +1592,10 @@ def test_build_public_weekly_post_keeps_three_when_comments_sparse(gaws, monkeyp
         date(2026, 12, 6),
         enrich_article_comments=True,
     )
-    assert "先週のホットトピック3つ" in text
-    assert "1. 題A（Qiita）" in text
-    assert "2. コメントあり（Qiita）" in text
-    assert "3. 題C（YouTube）" in text
+    assert "先週のホットトピック1つ" in text
+    assert "1. コメントあり（Qiita）" in text
+    assert "題A" not in text
+    assert "題C" not in text
     assert "と書きました" in text
     assert "コメントがある話題は" in text
 

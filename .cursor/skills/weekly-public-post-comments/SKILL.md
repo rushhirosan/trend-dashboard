@@ -12,8 +12,9 @@ description: >-
 ## Primary path (do not reinvent)
 
 **Fly** `weekly_summary_job`（月曜 06:30 JST）が順位＋同週記事コメント付きの
-`note/YYYY-Www.md` / `substack/YYYY-Www.md` を出す（最大3件。コメントが付かない題も
-順位＋URL／要旨で残す）。人が貼るだけが本線。
+`note/YYYY-Www.md` / `substack/YYYY-Www.md` を出す（最大3件）。人が貼るだけが本線。
+
+**必須:** note（日本語）と Substack（英語）のホットトピックは、**全件に同週公開記事コメント**を付ける。順位＋裸URL／Wikipedia要旨だけの状態で出さない。題の差し替え・手直し後も同じ。
 
 この skill は **自動コメントが弱い・欠けている週の救済**、またはユーザーが
 明示的に直してほしいときだけ使う。
@@ -23,6 +24,7 @@ description: >-
 1. Newest note/substack still has ranks + bare URL (or TMDB/og blurb only).
 2. User asks to fix / deepen comments for Wxx.
 3. Fly job missed comments for one region.
+4. Topics were swapped (e.g. exclude repeats) and replacements lack comments.
 
 No-op when every topic already has a proper comment paragraph.
 
@@ -55,5 +57,6 @@ story, and do not guess why it trended.
 
 - Shipping note/Substack paste while any topic is still URL-only
 - Waiting for the user to say「また分析がない」
+- Leaving JP or EN hot topics without article comments after a manual edit
 
 Spec: `docs/summaries/weekly/brief_note_substack.md`.

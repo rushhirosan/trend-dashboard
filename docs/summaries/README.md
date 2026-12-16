@@ -174,7 +174,7 @@ python scripts/generate_ai_weekly_summary.py --from-api --write --force --weekly
 `/summaries/...` の閲覧ページは **DB（`summary_documents` テーブル）を優先して読み**、行が無ければリポジトリ内ファイル（deploy 時点のスナップショット）へフォールバックする。
 
 1. **日次（Fly）**: `daily_summary_job` が Markdown をマシン上に書き、`summary_store.upsert_document` で DB へ載せる（閲覧の正本は DB）。git コミットはしない
-2. 続けてサムネ（`attach_daily_thumbs` → `summary_thumbs`）。話題が前日と同じなら画像をコピーし、変わった日だけ画像 API（鍵が無ければ幾何アイコン）
+2. 続けてサムネ（`attach_daily_thumbs` → `summary_thumbs`）。話題が前日と同じなら画像をコピーし、変わった日だけ画像 API（既定 `gpt-image-2.6-flare`。失敗時は幾何アイコン）
 3. DB 反映後に dogfood / 有料メール
 4. **週次 / 手動日次（GHA）**: Markdown を git にコミットし、`publish_summaries_to_site.py` で HTTP upsert（`SUMMARY_UPSERT_TOKEN`）
 5. 閲覧ページは DB を読むため **deploy なしで当日分が公開される**。サムネ URL も DB 優先

@@ -116,12 +116,32 @@ def test_procedural_generate_returns_png():
     assert len(png) > 200
 
 
-def test_openai_payload_omits_response_format_for_gpt_image():
-    from services.summary.daily_thumbs import _openai_payload
+def test_attach_writes_jpeg_bytes_as_jpg(tmp_path):
+    docs = tmp_path / "docs"
+    thumbs = tmp_path / "thumbs"
+    docs.mkdir()
+    thumbs.mkdir()
+    (docs / "2026-10-26.md").write_text(_md(US_GAME), encoding="utf-8")
+    jpeg = b"\xff\xd8\xff" + b"jpeg-body"
 
-    gpt = _openai_payload("gpt-image-1-mini", "icon")
+    result = attach_one(docs, thumbs, "2026-10-26", generate=lambda topic: jpeg)
+
+    assert result == "generated"
+    assert (thumbs / "2026-10-26.jpg").read_bytes() == jpeg
+    assert not (thumbs / "2026-10-26.png").exists()
+
+
+def test_openai_payload_omits_response_format_for_gpt_image():
+    from services.summary.daily_thumbs import DEFAULT_THUMB_MODEL, _openai_payload
+
+    assert DEFAULT_THUMB_MODEL == "gpt-image-2.6-flare"
+    gpt = _openai_payload(DEFAULT_THUMB_MODEL, "icon")
     assert "response_format" not in gpt
     assert gpt["size"] == "1024x1024"
+    assert gpt["quality"] == "low"
+    assert gpt["output_format"] == "jpeg"
+    assert gpt["complexity"] == "low"
     dalle = _openai_payload("dall-e-2", "icon")
     assert dalle["response_format"] == "b64_json"
     assert dalle["size"] == "256x256"
+    assert "complexity" not in dalle

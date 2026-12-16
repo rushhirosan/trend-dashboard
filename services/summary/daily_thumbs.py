@@ -29,6 +29,8 @@ _RANK_EN = re.compile(r"\s*\([^)]*\)\s*\.?\s*$")
 _LEAD_LINE = re.compile(r'^(preview_lead|teaser):\s*"(.*)"\s*$', re.M)
 
 OPENAI_IMAGES_URL = "https://api.openai.com/v1/images/generations"
+# gpt-image-1-mini は 2026-12-01 に停止。一覧サムネは速い Flare を使う。
+DEFAULT_THUMB_MODEL = "gpt-image-2.6-flare"
 
 GenerateFn = Callable[[str], Optional[bytes]]
 
@@ -133,7 +135,8 @@ def attach_one(
     image = generate(topic_key(lead))
     if not image:
         return "missing"
-    (thumb_dir / f"{day}.png").write_bytes(image)
+    suffix = ".jpg" if image[:3] == b"\xff\xd8\xff" else ".png"
+    (thumb_dir / f"{day}{suffix}").write_bytes(image)
     return "generated"
 
 
@@ -154,7 +157,7 @@ def safe_fallback_topic(topic: str) -> str:
 def openai_generate(topic: str) -> Optional[bytes]:
     """画像 API でサムネを作る。失敗・鍵なし・残高切れなら幾何アイコンへ落とす。
 
-    既定モデルは gpt-image-1-mini（安くて一覧サムネ向き。OPENAI_THUMB_MODEL で変更可）。
+    既定モデルは gpt-image-2.6-flare（OPENAI_THUMB_MODEL で変更可）。
     戦闘機など安全フィルタに弾かれやすい題材は、穏やかな代替題材で一度だけ再試行する。
     """
     key = (os.getenv("OPENAI_API_KEY") or os.getenv("OPEN_API_KEY") or "").strip()
@@ -177,7 +180,7 @@ def openai_generate(topic: str) -> Optional[bytes]:
 
 
 def _openai_payload(model: str, prompt: str) -> dict:
-    """モデル差分（dall-e-2 の response_format / 256px と gpt-image-1）を吸収する。"""
+    """モデル差分（dall-e-2 の response_format / 256px と GPT Image）を吸収する。"""
     if model.startswith("dall-e"):
         return {
             "model": model,
@@ -186,19 +189,27 @@ def _openai_payload(model: str, prompt: str) -> dict:
             "size": "256x256",
             "response_format": "b64_json",
         }
-    # gpt-image-1 系は response_format を受け付けず、既定で b64_json を返す
+    # GPT Image は response_format を受け付けず、b64_json を返す。
+    # 72px 表示なので low。complexity を省くと 2.6 は high になり、アイコンには過剰。
     size = (os.getenv("OPENAI_THUMB_SIZE") or "1024x1024").strip()
-    return {
+    quality = (os.getenv("OPENAI_THUMB_QUALITY") or "low").strip()
+    payload = {
         "model": model,
         "prompt": prompt,
         "n": 1,
         "size": size,
+        "quality": quality,
+        "output_format": "jpeg",
+        "output_compression": 80,
     }
+    if "flare" in model or "sunburst" in model or model.startswith("gpt-image-2"):
+        payload["complexity"] = (os.getenv("OPENAI_THUMB_COMPLEXITY") or "low").strip()
+    return payload
 
 
 def _openai_generate_once(key: str, topic: str) -> tuple[Optional[bytes], str]:
     """成功時は (bytes, "")、失敗時は (None, エラー抜粋)。"""
-    model = (os.getenv("OPENAI_THUMB_MODEL") or "gpt-image-1-mini").strip()
+    model = (os.getenv("OPENAI_THUMB_MODEL") or DEFAULT_THUMB_MODEL).strip()
     prompt = (
         "Square flat vector icon, one bold simple object centered, thick shapes readable at 64 pixels, "
         "solid flat background. Suggest this topic without drawing any words: "

@@ -279,6 +279,11 @@ def create_app():
     @app.after_request
     def set_cache_headers(response):
         """静的ファイルにキャッシュヘッダーを設定"""
+        from flask import request
+
+        # 日次サムネは同じ URL のまま画像が差し替わる。ここで immutable にすると古い鍵アイコンが残る。
+        if request.path.endswith("/thumb"):
+            return response
         # 静的ファイル（CSS、JS、画像）にキャッシュヘッダーを設定
         if response.content_type and (
             'text/css' in response.content_type or

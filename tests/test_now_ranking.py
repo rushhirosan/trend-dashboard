@@ -22,14 +22,15 @@ def test_jp_sentence_lists_three_number_ones():
         now=NOW,
     )
     assert got["title"] == (
-        "日本の検索トレンド・話題ランキング（リアルタイム）| トレンドダッシュボード"
+        "トレンドランキング リアルタイム｜検索・YouTube・ニュース"
     )
     assert got["sentence"] == (
         "10月17日 19時（JST）の日本。"
         "ニュース1位は「台風のニュース」、YouTube1位は「紹介映像」、Googleトレンド1位は「検索語」。"
     )
     assert got["description"].startswith(
-        "Google Trends・YouTube・ニュースなど、いまの日本の検索ワードと話題を1画面で。"
+        "トレンドランキング リアルタイム。"
+        "検索・YouTube・ニュースの上位を1画面で。"
     )
     assert got["sentence"] in got["description"] or got["description"].endswith("…")
 

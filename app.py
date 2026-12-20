@@ -332,10 +332,11 @@ def create_app():
                     now_ranking = {
                         'sentence': '日本のトレンド順位。ニュース・YouTube・Googleトレンドの1位は、下の一覧です。',
                         'description': (
-                            'Google Trends・YouTube・ニュースなど、いまの日本の検索ワードと話題を1画面で。'
+                            'トレンドランキング リアルタイム。'
+                            '検索・YouTube・ニュースの上位を1画面で。'
                             '日本のトレンド順位。ニュース・YouTube・Googleトレンドの1位は、下の一覧です。'
                         ),
-                        'title': '日本の検索トレンド・話題ランキング（リアルタイム）| トレンドダッシュボード',
+                        'title': 'トレンドランキング リアルタイム｜検索・YouTube・ニュース',
                     }
                 return render_template(
                     'index.html',

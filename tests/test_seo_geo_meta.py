@@ -57,16 +57,16 @@ def test_robots_txt_mentions_llms(app_client):
 
 
 def test_jp_index_head_title_without_body_copy_change(app_client):
-    """SERP向け title は検索トレンド／リアルタイム寄せ。UI本文は変えない。"""
+    """SERP向け title はトレンドランキング／リアルタイム寄せ。UI本文は変えない。"""
     res = app_client.get("/")
     assert res.status_code == 200
     html = res.get_data(as_text=True)
-    jp_title = "日本の検索トレンド・話題ランキング（リアルタイム）| トレンドダッシュボード"
+    jp_title = "トレンドランキング リアルタイム｜検索・YouTube・ニュース"
     assert f"<title>{jp_title}</title>" in html
     assert f'property="og:title" content="{jp_title}"' in html
     assert f'name="twitter:title" content="{jp_title}"' in html
     assert 'name="description" content="' in html
-    assert "検索ワード" in html
+    assert "トレンドランキング リアルタイム" in html
     assert "1位は「" in html or "日本のトレンド順位" in html
     assert 'id="now-ranking"' not in html
     assert "JavaScript を有効にしてください" not in html

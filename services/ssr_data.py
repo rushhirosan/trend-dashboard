@@ -182,10 +182,12 @@ def build_now_ranking(ssr: Optional[Dict[str, List[dict]]], *, variant: str, now
             f"{when_ja}の日本のトレンド順位。"
             "ニュース・YouTube・Googleトレンドの1位は、下の一覧です。"
         )
-    # SERP: GSC の 検索トレンド 日本 / 検索ワード ランキング リアルタイム 系向け
-    jp_title = "日本の検索トレンド・話題ランキング（リアルタイム）| トレンドダッシュボード"
+    # SERP: GSC の「トレンドランキング リアルタイム」（掲載 6.5 位・CTR 0%）向け。
+    # クエリ語を先頭に置き、本文 UI は変えない。
+    jp_title = "トレンドランキング リアルタイム｜検索・YouTube・ニュース"
     jp_desc_prefix = (
-        "Google Trends・YouTube・ニュースなど、いまの日本の検索ワードと話題を1画面で。"
+        "トレンドランキング リアルタイム。"
+        "検索・YouTube・ニュースの上位を1画面で。"
     )
     return {
         "sentence": sentence_ja,

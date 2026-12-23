@@ -196,7 +196,7 @@ python scripts/generate_ai_weekly_summary.py --from-api --write --force --weekly
 | 種別 | 保持日数（既定） | 環境変数 |
 |------|------------------|----------|
 | 日次 `daily/*.md`（+ `.generation.json`） | 10 日 | `SUMMARY_DAILY_RETENTION_DAYS`（未設定時は `TREND_SNAPSHOT_RETENTION_DAYS`） |
-| 週次 `weekly/*.md` | 30 日 | `SUMMARY_WEEKLY_RETENTION_DAYS` |
+| 週次 `weekly/*.md` | 90 日 | `SUMMARY_WEEKLY_RETENTION_DAYS` |
 
 - **DB**（`trend_daily_snapshots` / `scheduler_slot_run`）: 本番 APScheduler が毎日 **03:00 JST** に `purge_expired_snapshots` を実行。
 - **git 原稿**: GitHub Actions **Summary retention purge**（`.github/workflows/summary-retention-purge.yml`、JST **08:00**）。期限切れだけ消す。週次メール（月曜 6:30頃）のあと、日次メール（9時頃）の前に走る。

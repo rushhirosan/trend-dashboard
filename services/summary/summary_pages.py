@@ -1,9 +1,10 @@
 """サマリー Web ページ用: 日次・週次 Markdown からプレビュー/全文の構造を組み立てる。
 
 方針（案1: ティーザー公開）:
-- Web はプレビュー範囲のみ表示（日次=preview_lead/teaser＋動いた3つ、週次=流れ＋動いた話題各1）
-- 全文（カテゴリ別・横断・順位推移・週内推移）はメール配信の領分なので、ここでは
-  「ロックされたセクション見出し」だけを返し、本文は出さない。
+- Web はプレビュー範囲のみ表示（日次=preview_lead/teaser＋動いた3つ、
+  週次=流れ＋動いた話題各1＋カテゴリ別 top3）
+- 全文（週次のマーケット・ホット・週内推移、日次のカテゴリ別など）はメール配信の領分なので、
+  ここでは「ロックされたセクション見出し」だけを返し、本文は出さない。
 
 原稿の読み込みは DB（summary_documents・GHA が毎朝 upsert）を優先し、
 無ければリポジトリ内ファイル（deploy 時点のスナップショット）へフォールバック
@@ -128,6 +129,7 @@ _RISING_KEYS = ("いちばん動いた", "biggest movers", "movers")
 _DAILY_GENERATORS = frozenset({"openai", "mechanical"})
 _WEEKLY_GENERATORS = frozenset({"openai", "mechanical"})
 _FLOW_KEYS = ("先週の流れ", "今週の流れ", "last week in review", "week in review")
+_CATEGORY_KEYS = ("カテゴリ別", "category top3", "category top")
 _JP_SUB_KEYS = ("日本", "Japan", "JP")
 _US_SUB_KEYS = ("アメリカ", "US", "United States")
 
@@ -668,29 +670,50 @@ def load_daily_page(
 
 # --- 週次 ---------------------------------------------------------------
 
+def _parse_weekly_topic_item_at(lines: list[str], index: int) -> Optional[dict]:
+    s = lines[index].strip()
+    m = re.match(r"^\d+\.\s+\[(.+?)\]\((.+?)\)（(.+)）\s*$", s)
+    if not m:
+        return None
+    title, url, source = m.group(1), m.group(2), m.group(3)
+    move = ""
+    for nxt in lines[index + 1 :]:
+        ns = nxt.strip()
+        if ns.startswith(">"):
+            move = ns.lstrip(">").strip()
+            break
+        if re.match(r"^\d+\.", ns) or ns.startswith("#"):
+            break
+    return {
+        "title": title,
+        "title_html": render_inline(f"[{title}]({url})"),
+        "source": source,
+        "move_html": render_inline(move),
+    }
+
+
 def _parse_weekly_rising_item(content: str) -> Optional[dict]:
     lines = content.splitlines()
-    for i, line in enumerate(lines):
-        s = line.strip()
-        m = re.match(r"^\d+\.\s+\[(.+?)\]\((.+?)\)（(.+)）\s*$", s)
-        if not m:
-            continue
-        title, url, source = m.group(1), m.group(2), m.group(3)
-        move = ""
-        for nxt in lines[i + 1 :]:
-            ns = nxt.strip()
-            if ns.startswith(">"):
-                move = ns.lstrip(">").strip()
-                break
-            if re.match(r"^\d+\.", ns) or ns.startswith("#"):
-                break
-        return {
-            "title": title,
-            "title_html": render_inline(f"[{title}]({url})"),
-            "source": source,
-            "move_html": render_inline(move),
-        }
+    for i, _line in enumerate(lines):
+        item = _parse_weekly_topic_item_at(lines, i)
+        if item:
+            return item
     return None
+
+
+def _parse_weekly_category_groups(content: str) -> list[dict]:
+    """週次カテゴリ別 top3 を見出し単位で返す。"""
+    groups: list[dict] = []
+    for title, body in _split_sections(content, "#### "):
+        items: list[dict] = []
+        lines = body.splitlines()
+        for i, _line in enumerate(lines):
+            item = _parse_weekly_topic_item_at(lines, i)
+            if item:
+                items.append(item)
+        if items:
+            groups.append({"name": _clean_title(title), "items": items})
+    return groups
 
 
 def load_weekly_page(
@@ -750,10 +773,14 @@ def load_weekly_page(
             "us": item if region == "us" else None,
         }
 
+    categories = _parse_weekly_category_groups(
+        _find_section(sections, *_CATEGORY_KEYS)
+    )
+
     locked = [
         _clean_title(title)
         for title, _ in sections
-        if not _title_has(title, *_FLOW_KEYS, *_RISING_KEYS)
+        if not _title_has(title, *_FLOW_KEYS, *_RISING_KEYS, *_CATEGORY_KEYS)
     ]
 
     iso_week = meta.get("iso_week", week_id)
@@ -773,6 +800,7 @@ def load_weekly_page(
         "status": status,
         "flow": flow,
         "rising": rising,
+        "categories": categories,
         "locked_sections": locked,
         **seo,
     }
@@ -881,7 +909,7 @@ def weekly_neighbors(
 def build_summary_index(*, region: str = "jp", allow_draft: bool = False) -> dict:
     """一覧ページ用に、公開中の日次・週次サマリーの見出し情報を新しい順で返す。
 
-    保持期間（日次10日・週次30日が既定）を過ぎた原稿はファイルごと削除されるため、
+    保持期間（日次10日・週次90日が既定）を過ぎた原稿はファイルごと削除されるため、
     ここに並ぶのは「いま閲覧できる直近分」だけ。制限は呼び出し側で明示する。
     """
     region = _norm_region(region)

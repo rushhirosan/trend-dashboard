@@ -103,7 +103,8 @@ class AppConfig:
     except ValueError:
         GUMROAD_ACCESS_DAYS = 30
 
-    # 特商法・問い合わせ表記（公開リポジトリに個人情報を載せない。Fly secrets / .env で設定）
+    # 特商法・問い合わせ表記。氏名・住所・電話は公開せず請求時開示。メールのみ公開。
+    # 公開リポジトリに個人情報を載せない。Fly secrets / .env で設定。
     LEGAL_SELLER_NAME = os.getenv('LEGAL_SELLER_NAME', '').strip()
     LEGAL_OPERATOR_NAME = os.getenv('LEGAL_OPERATOR_NAME', '').strip()
     LEGAL_ADDRESS = os.getenv('LEGAL_ADDRESS', '').strip()

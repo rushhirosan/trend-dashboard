@@ -242,12 +242,8 @@ def create_app():
             'GUMROAD_URL_JP': checkout_url('jp'),
             'GUMROAD_URL_US': checkout_url('us'),
             'GUMROAD_ACCESS_DAYS': access_days(),
-            'LEGAL_SELLER_NAME': AppConfig.LEGAL_SELLER_NAME,
-            'LEGAL_OPERATOR_NAME': AppConfig.LEGAL_OPERATOR_NAME
-            or AppConfig.LEGAL_SELLER_NAME,
-            'LEGAL_ADDRESS': AppConfig.LEGAL_ADDRESS,
+            # 氏名・住所・電話は公開ページに出さない。請求時開示用に secrets には残す。
             'LEGAL_EMAIL': AppConfig.LEGAL_EMAIL,
-            'LEGAL_PHONE': AppConfig.LEGAL_PHONE,
         }
 
     @app.before_request
@@ -439,7 +435,15 @@ def create_app():
 
         @app.route('/legal/sct')
         def legal_sct():
-            """特定商取引法に基づく表記。"""
+            """特定商取引法に基づく表記。氏名・住所・電話は請求時開示。"""
+            if not (
+                AppConfig.LEGAL_SELLER_NAME
+                and AppConfig.LEGAL_ADDRESS
+                and AppConfig.LEGAL_EMAIL
+            ):
+                logger.warning(
+                    "特商法の請求時開示用 LEGAL_SELLER_NAME / LEGAL_ADDRESS / LEGAL_EMAIL が未設定です"
+                )
             return _render_legal(
                 'legal_sct.html',
                 page_title='特定商取引法に基づく表記',
@@ -755,9 +759,9 @@ def create_app():
 - World Front Page: https://g7-dashboard.vercel.app/ （世界のニュース表紙をざっと見る。本サイトは多ソースの日次トレンド横断）
 
 ## トレンドブリーフ（過去分・無料プレビュー）
-- 一覧（日本語）: {base}/summaries （直近分のみ。日次は約10日・週次は約30日で公開終了）
+- 一覧（日本語）: {base}/summaries （直近分のみ。日次は約10日・週次は約90日で公開終了）
 - 日次（日本語）: {base}/summaries/daily/YYYY-MM-DD （観測日ごとの一行結論と急上昇トピック）
-- 週次（日本語）: {base}/summaries/weekly/YYYY-Www （週の流れと注目トピック）
+- 週次（日本語）: {base}/summaries/weekly/YYYY-Www （週の流れ・注目トピック・カテゴリ別 top3）
 - Briefs (English/US): {base}/us/summaries , {base}/us/summaries/daily/YYYY-MM-DD , {base}/us/summaries/weekly/YYYY-Www
 
 {recent_block}## 更新頻度

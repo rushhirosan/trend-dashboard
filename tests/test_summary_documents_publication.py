@@ -167,12 +167,27 @@ preview_lead: "機械生成の週次リードです。"
 ## 📈 先週いちばん動いた話題
 
 1. [Topic A](https://example.com/a)（Source）
+
+## 🔥 週のホットトピック
+
+### 1. [Hot A](https://example.com/hot)（News）
+
+## 📊 カテゴリ別 — 先週の top3
+
+#### ニュース
+
+1. [Cat A](https://example.com/cat)（NHK）
+> 12-15 1位
 """
     (weekly_dir / f"{week_id}.md").write_text(md, encoding="utf-8")
 
     page = summary_pages.load_weekly_page(week_id, region="jp", allow_draft=True)
     assert page is not None
     assert "機械生成の週次リード" in str(page["flow"]["jp"])
+    assert page["categories"][0]["name"] == "ニュース"
+    assert page["categories"][0]["items"][0]["title"] == "Cat A"
+    assert all("カテゴリ別" not in label for label in page["locked_sections"])
+    assert any("ホットトピック" in label for label in page["locked_sections"])
 
 
 def test_load_daily_page_outside_retention_returns_none(daily_dir):

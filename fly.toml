@@ -57,7 +57,7 @@ primary_region = "nrt"
   TREND_SNAPSHOT_EXCLUDE_MARKET = "false"
   # docs/summaries 原稿（Fly 上はデプロイ時点のファイルのみ。git 反映は手元実行）
   SUMMARY_DAILY_RETENTION_DAYS = "10"
-  SUMMARY_WEEKLY_RETENTION_DAYS = "30"
+  SUMMARY_WEEKLY_RETENTION_DAYS = "90"
   # 日次ブリーフ本線を Fly APScheduler に寄せる（GHA schedule は停止済み）
   DAILY_SUMMARY_ON_FLY = "true"
   DAILY_SUMMARY_HOUR_JST = "8"

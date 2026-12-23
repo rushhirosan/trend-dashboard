@@ -26,8 +26,10 @@ def test_is_summary_retention_expired_daily():
 
 def test_is_summary_retention_expired_weekly():
     today = date(2026, 12, 7)
-    # 週次は約30日。W40 の月曜は 2026-09-28 → 期限切れ
-    assert is_summary_retention_expired("weekly", "2026-W40", today=today) is True
+    # 週次は約90日。W30 の月曜は 2026-07-20 → 期限切れ
+    assert is_summary_retention_expired("weekly", "2026-W30", today=today) is True
+    # W40 の月曜は 2026-09-28。90日窓ならまだ公開中
+    assert is_summary_retention_expired("weekly", "2026-W40", today=today) is False
     # 直近週は期限内（カレンダー依存を避けるため「今日から数日」の週は見ない）
     recent_monday = today - timedelta(days=today.weekday())
     iso = recent_monday.isocalendar()
@@ -54,7 +56,7 @@ def test_expired_us_daily_returns_410_english(app_client):
 
 
 def test_expired_weekly_returns_410(app_client):
-    res = app_client.get("/us/summaries/weekly/2026-W40")
+    res = app_client.get("/us/summaries/weekly/2026-W30")
     assert res.status_code == 410
     assert b"noindex" in res.data
 

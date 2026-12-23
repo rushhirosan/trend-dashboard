@@ -1,21 +1,12 @@
 {% extends "legal_shell.html" %}
 {% block legal_content %}
 <p class="small text-muted mb-4">有料トレンドブリーフ（月額メンバーシップ）の通信販売に関する表記です。</p>
-{% if not LEGAL_SELLER_NAME or not LEGAL_ADDRESS %}
+{% if not LEGAL_EMAIL %}
 <div class="alert alert-warning small" role="alert">
-  事業者情報（環境変数 <code>LEGAL_*</code>）が未設定です。公開前に設定してください。
+  お問い合わせ用メールアドレスが未設定です。公開前に設定してください。
 </div>
 {% endif %}
 <dl class="row mb-0">
-  <dt class="col-sm-4">販売事業者名</dt>
-  <dd class="col-sm-8">{{ LEGAL_SELLER_NAME or '（未設定）' }}</dd>
-
-  <dt class="col-sm-4">運営統括責任者</dt>
-  <dd class="col-sm-8">{{ LEGAL_OPERATOR_NAME or LEGAL_SELLER_NAME or '（未設定）' }}</dd>
-
-  <dt class="col-sm-4">所在地</dt>
-  <dd class="col-sm-8">{{ LEGAL_ADDRESS or '（未設定）' }}</dd>
-
   <dt class="col-sm-4">お問い合わせ（メール）</dt>
   <dd class="col-sm-8">
     {% if LEGAL_EMAIL %}
@@ -25,14 +16,17 @@
     {% endif %}
   </dd>
 
+  <dt class="col-sm-4">販売事業者名</dt>
+  <dd class="col-sm-8">ご請求があれば、上記メールアドレスへ遅滞なく開示します。</dd>
+
+  <dt class="col-sm-4">運営統括責任者</dt>
+  <dd class="col-sm-8">ご請求があれば、上記メールアドレスへ遅滞なく開示します。</dd>
+
+  <dt class="col-sm-4">所在地</dt>
+  <dd class="col-sm-8">ご請求があれば、上記メールアドレスへ遅滞なく開示します。</dd>
+
   <dt class="col-sm-4">お問い合わせ（電話）</dt>
-  <dd class="col-sm-8">
-    {% if LEGAL_PHONE %}
-    {{ LEGAL_PHONE }}
-    {% else %}
-    電話番号の開示を希望される場合は、上記メールアドレスへご連絡いただければ遅滞なく開示いたします。
-    {% endif %}
-  </dd>
+  <dd class="col-sm-8">ご請求があれば、上記メールアドレスへ遅滞なく開示します。</dd>
 
   <dt class="col-sm-4">販売価格</dt>
   <dd class="col-sm-8">

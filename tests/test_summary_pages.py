@@ -4,6 +4,7 @@ from services.summary.summary_pages import (
     _collect_topic_links,
     _linkify,
     _parse_daily_rising,
+    _parse_weekly_category_groups,
     _split_sentences,
     build_daily_seo_meta,
     build_weekly_seo_meta,
@@ -157,3 +158,26 @@ def test_build_weekly_seo_meta_uses_rising_titles():
     assert "週次トピック" in seo["seo_title"]
     assert "2026-W47" in seo["seo_title"]
     assert "注目: 週次トピック" in seo["seo_description"]
+
+
+def test_parse_weekly_category_groups_reads_top3():
+    content = """
+#### ニュース
+
+1. [G20 会合](https://example.com/g20)（NHK）
+> 12-15 1位
+
+2. [地震情報](https://example.com/quake)（NHK）
+> 12-19 1位
+
+#### 検索・動画
+
+1. [話題の動画](https://example.com/yt)（YouTube）
+> 12-15 (7位) → 12-16 (4位)
+"""
+    groups = _parse_weekly_category_groups(content)
+    assert [g["name"] for g in groups] == ["ニュース", "検索・動画"]
+    assert groups[0]["items"][0]["title"] == "G20 会合"
+    assert groups[0]["items"][0]["source"] == "NHK"
+    assert "12-15 1位" in str(groups[0]["items"][0]["move_html"])
+    assert groups[1]["items"][0]["title"] == "話題の動画"

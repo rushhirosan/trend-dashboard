@@ -52,7 +52,7 @@ def main() -> int:
         "--weekly-summary-days",
         type=int,
         default=None,
-        help="週次サマリー Markdown 保持日数（default: SUMMARY_WEEKLY_RETENTION_DAYS or 30）",
+        help="週次サマリー Markdown 保持日数（default: SUMMARY_WEEKLY_RETENTION_DAYS or 90）",
     )
     parser.add_argument(
         "--summaries-only",

@@ -43,9 +43,9 @@ def test_weekly_summary_cutoff():
     assert cutoff == date(2026, 5, 23)
 
 
-@patch.dict("os.environ", {"SUMMARY_WEEKLY_RETENTION_DAYS": "30"}, clear=False)
+@patch.dict("os.environ", {"SUMMARY_WEEKLY_RETENTION_DAYS": "90"}, clear=False)
 def test_weekly_summary_retention_days():
-    assert weekly_summary_retention_days() == 30
+    assert weekly_summary_retention_days() == 90
 
 
 def test_scheduler_slot_cutoff():

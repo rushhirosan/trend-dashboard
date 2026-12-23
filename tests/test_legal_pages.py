@@ -3,6 +3,7 @@
 import pytest
 
 from app import create_app
+from config.app_config import AppConfig
 
 
 @pytest.fixture
@@ -73,3 +74,26 @@ def test_about_footer_links_sct(client):
     assert 'href="/legal/sct"' in text
     assert 'href="/legal/privacy"' in text
     assert 'href="/legal/terms"' in text
+
+
+def test_sct_page_omits_identity_and_offers_disclosure_on_request(client, monkeypatch):
+    monkeypatch.setattr(AppConfig, "LEGAL_SELLER_NAME", "SCT_TEST_SELLER_NAME_XYZ")
+    monkeypatch.setattr(AppConfig, "LEGAL_OPERATOR_NAME", "SCT_TEST_OPERATOR_NAME_XYZ")
+    monkeypatch.setattr(AppConfig, "LEGAL_ADDRESS", "SCT_TEST_ADDRESS_XYZ")
+    monkeypatch.setattr(AppConfig, "LEGAL_PHONE", "SCT_TEST_PHONE_XYZ")
+    monkeypatch.setattr(AppConfig, "LEGAL_EMAIL", "sct-test@example.com")
+
+    html = client.get("/legal/sct").get_data(as_text=True)
+    privacy = client.get("/legal/privacy").get_data(as_text=True)
+
+    assert "SCT_TEST_SELLER_NAME_XYZ" not in html
+    assert "SCT_TEST_OPERATOR_NAME_XYZ" not in html
+    assert "SCT_TEST_ADDRESS_XYZ" not in html
+    assert "SCT_TEST_PHONE_XYZ" not in html
+    assert "sct-test@example.com" in html
+    assert "遅滞なく開示" in html
+    assert "販売事業者名" in html
+    assert "所在地" in html
+    assert "sct-test@example.com" in privacy
+    assert "SCT_TEST_ADDRESS_XYZ" not in privacy
+    assert "SCT_TEST_SELLER_NAME_XYZ" not in privacy

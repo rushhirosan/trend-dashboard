@@ -6,9 +6,11 @@ from services.summary.weekly_public_comments import (
     build_search_query,
     enrich_public_topics_with_article_comments,
     extract_page_evidence,
+    fetch_page_evidence,
     is_strong_article_comment,
     observation_url_is_weak,
     parse_google_news_rss,
+    unwrap_google_news_url,
 )
 
 
@@ -179,4 +181,76 @@ def test_build_search_query_region():
     q = build_search_query("FUJI", region="jp", week_mon=date(2026, 11, 23), week_sun=date(2026, 11, 29))
     assert "FUJI" in q and "11月" in q
     q2 = build_search_query("GTA", region="us", week_mon=date(2026, 11, 23), week_sun=date(2026, 11, 29))
-    assert "2026-11-23" in q2
+    assert q2 == "GTA"
+    assert "2026-11-23" not in q2
+    assert ".." not in q2
+
+
+def test_unwrap_google_news_url_reads_query_param():
+    wrapped = "https://news.google.com/rss/articles/abc?url=https%3A%2F%2Fexample.com%2Fstory"
+    assert unwrap_google_news_url(wrapped) == "https://example.com/story"
+    assert unwrap_google_news_url("https://example.com/story") == "https://example.com/story"
+
+
+def test_unwrap_google_news_url_uses_batchexecute(monkeypatch):
+    token = "CBMiTESTTOKEN"
+    wrapped = f"https://news.google.com/rss/articles/{token}?oc=5"
+    page_html = (
+        f'<div data-n-a-id="{token}" data-n-a-ts="1798412298" '
+        'data-n-a-sg="AcrgZTESTSIG"></div>'
+    )
+
+    class FakeRes:
+        def __init__(self, *, url="", text="", ok=True):
+            self.url = url
+            self.text = text
+            self.ok = ok
+            self.status_code = 200 if ok else 500
+
+    def fake_get(url, **kwargs):
+        if "news.google.com/rss/articles/" in url:
+            return FakeRes(url=url, text=page_html)
+        raise AssertionError(f"unexpected GET {url}")
+
+    def fake_post(url, **kwargs):
+        assert "batchexecute" in url
+        body = (
+            ")]}'\n\n"
+            '[["wrb.fr","Fbv4je","[\\"garturlres\\",\\"https://variety.com/story\\",1]",'
+            'null,null,null,"generic"]]'
+        )
+        return FakeRes(url=url, text=body)
+
+    monkeypatch.setattr(
+        "services.summary.weekly_public_comments.requests.get", fake_get
+    )
+    monkeypatch.setattr(
+        "services.summary.weekly_public_comments.requests.post", fake_post
+    )
+    assert unwrap_google_news_url(wrapped) == "https://variety.com/story"
+
+
+def test_fetch_page_evidence_rejects_google_news_interstitial(monkeypatch):
+    class FakeRes:
+        url = "https://news.google.com/rss/articles/CBMiTEST"
+        text = (
+            "<html><head><meta property='og:description' "
+            "content='Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.' />"
+            "</head><body><p>Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.</p>"
+            "</body></html>"
+        )
+        ok = True
+
+    monkeypatch.setattr(
+        "services.summary.weekly_public_comments.unwrap_google_news_url",
+        lambda url: url,
+    )
+    monkeypatch.setattr(
+        "services.summary.weekly_public_comments.requests.get",
+        lambda *args, **kwargs: FakeRes(),
+    )
+    final, evidence = fetch_page_evidence(
+        "https://news.google.com/rss/articles/CBMiTEST"
+    )
+    assert final == ""
+    assert evidence == ""

@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
-from urllib.parse import parse_qs, quote_plus, unquote, urlparse
+from urllib.parse import parse_qs, quote, quote_plus, unquote, urlparse
 
 import requests
 
@@ -23,6 +23,18 @@ logger = get_logger(__name__)
 
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 _USER_AGENT = "trend-dashboard-weekly-comments/1.0"
+_GOOGLE_NEWS_BATCHEXECUTE_URL = (
+    "https://news.google.com/_/DotsSplashUi/data/batchexecute"
+)
+# garturlreq の固定枠。可変なのは記事ID・timestamp・signature だけ。
+_GOOGLE_NEWS_RPC_PARAMS = (
+    '[["X","X",["X","X"],null,null,1,1,"US:en",null,1,null,null,null,null,null,0,1],'
+    '"X","X",1,[1,1,1],1,1,null,0,0,null,0]'
+)
+_GOOGLE_NEWS_PARAM_RE = re.compile(
+    r"<[^>]*?data-n-a-sg=\"(?P<sg>[^\"]+)\"[^>]*?data-n-a-ts=\"(?P<ts>[^\"]+)\"[^>]*?>"
+    r"|<[^>]*?data-n-a-ts=\"(?P<ts2>[^\"]+)\"[^>]*?data-n-a-sg=\"(?P<sg2>[^\"]+)\"[^>]*?>"
+)
 _WEAK_HOSTS = (
     "google.com",
     "www.google.com",
@@ -117,6 +129,85 @@ def extract_page_evidence(html: str) -> str:
     return _clip(" ".join(chunks))
 
 
+def _google_news_article_token(url: str) -> str:
+    """news.google.com の /articles/ /rss/articles/ /read/ から記事トークンを取る。"""
+    try:
+        parsed = urlparse(url)
+    except Exception:
+        return ""
+    host = (parsed.hostname or "").lower()
+    if host != "news.google.com":
+        return ""
+    parts = [p for p in (parsed.path or "").split("/") if p]
+    if len(parts) >= 2 and parts[-2] in ("articles", "read"):
+        return parts[-1]
+    return ""
+
+
+def _parse_google_news_decode_params(html: str) -> Optional[Tuple[str, str]]:
+    """記事ページから (signature, timestamp) を取る。同じ要素上の対だけ使う。"""
+    match = _GOOGLE_NEWS_PARAM_RE.search(html or "")
+    if not match:
+        return None
+    signature = match.group("sg") or match.group("sg2")
+    timestamp = match.group("ts") or match.group("ts2")
+    if signature and timestamp:
+        return signature, timestamp
+    return None
+
+
+def _decode_google_news_batchexecute(token: str, signature: str, timestamp: str) -> str:
+    """Google News の batchexecute で記事トークンを出版社URLに戻す。"""
+    rpc_inner = f'["garturlreq",{_GOOGLE_NEWS_RPC_PARAMS},"{token}",{timestamp},"{signature}"]'
+    body = "f.req=" + quote(json.dumps([[["Fbv4je", rpc_inner, None, "generic"]]]))
+    res = requests.post(
+        _GOOGLE_NEWS_BATCHEXECUTE_URL,
+        data=body,
+        timeout=12,
+        headers={
+            "User-Agent": _USER_AGENT,
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        },
+    )
+    if not res.ok:
+        return ""
+    text = res.text or ""
+    payload_text = text.split("\n\n", 1)[1] if "\n\n" in text else text
+    try:
+        frames = json.loads(payload_text)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        frames = None
+        for line in text.splitlines():
+            line = line.strip()
+            if line.startswith("[["):
+                try:
+                    frames = json.loads(line)
+                    break
+                except (json.JSONDecodeError, TypeError, ValueError):
+                    continue
+    if not isinstance(frames, list):
+        return ""
+    for frame in frames:
+        if not (isinstance(frame, list) and len(frame) > 2 and frame[0] == "wrb.fr"):
+            continue
+        raw = frame[2]
+        if not isinstance(raw, str) or not raw:
+            continue
+        try:
+            decoded = json.loads(raw)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            continue
+        if (
+            isinstance(decoded, list)
+            and len(decoded) > 1
+            and isinstance(decoded[1], str)
+            and decoded[1].startswith("http")
+            and "news.google.com" not in decoded[1]
+        ):
+            return decoded[1]
+    return ""
+
+
 def unwrap_google_news_url(url: str) -> str:
     """news.google.com のリダイレクトURLから実記事URLを拾う（取れなければ元URL）。"""
     if "news.google.com" not in (url or ""):
@@ -128,7 +219,23 @@ def unwrap_google_news_url(url: str) -> str:
             vals = qs.get(key) or []
             if vals and str(vals[0]).startswith("http"):
                 return unquote(str(vals[0]))
-        # /rss/articles/ はリダイレクト追従が必要
+        token = _google_news_article_token(url)
+        if token:
+            page = requests.get(
+                f"https://news.google.com/rss/articles/{token}?hl=en-US&gl=US&ceid=US:en",
+                timeout=12,
+                headers={"User-Agent": _USER_AGENT},
+                allow_redirects=True,
+            )
+            final = str(page.url or "").strip()
+            if final.startswith("http") and "news.google.com" not in final:
+                return final
+            params = _parse_google_news_decode_params(page.text or "")
+            if params:
+                decoded = _decode_google_news_batchexecute(token, params[0], params[1])
+                if decoded:
+                    return decoded
+        # 旧来の Location 追従。今の /rss/articles/ はここで解決しないことが多い。
         res = requests.get(
             url,
             timeout=12,
@@ -227,6 +334,9 @@ def fetch_page_evidence(url: str, *, timeout: int = 12) -> Tuple[str, str]:
         if not res.ok:
             return "", ""
         final = str(res.url or target).strip()
+        if "news.google.com" in final:
+            # 中継ページの案内文を記事根拠にしない
+            return "", ""
         evidence = extract_page_evidence(res.text or "")
         return final, evidence
     except requests.RequestException:
@@ -244,7 +354,9 @@ def _topic_url(topic: Dict[str, Any]) -> str:
 def build_search_query(title: str, *, region: str, week_mon: date, week_sun: date) -> str:
     title = (title or "").strip()
     if region == "us":
-        return f"{title} {week_mon.isoformat()}..{week_sun.isoformat()}"
+        # Google News RSS は ISO の 2026-12-21..2026-12-27 を解釈せず0件になる。
+        # 同週判定は parse_google_news_rss の pubDate フィルタに任せる。
+        return title
     return f"{title} {week_mon.month}月"
 
 

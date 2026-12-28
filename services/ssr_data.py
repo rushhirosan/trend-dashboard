@@ -133,6 +133,21 @@ def _clip_description(sentence: str, limit: int = 155) -> str:
     return sentence[: limit - 1].rstrip() + "…"
 
 
+def _compose_description(prefix: str, sentence: str, limit: int = 155) -> str:
+    """SERP 用 description。独自価値を先に出し、1位見出しが途中切れするなら付けない。"""
+    prefix = " ".join((prefix or "").split())
+    sentence = " ".join((sentence or "").split())
+    if prefix and sentence:
+        combined = f"{prefix} {sentence}"
+    else:
+        combined = prefix or sentence
+    if len(combined) <= limit:
+        return combined
+    if prefix and len(prefix) <= limit:
+        return prefix
+    return _clip_description(prefix or sentence, limit)
+
+
 def build_now_ranking(ssr: Optional[Dict[str, List[dict]]], *, variant: str, now=None) -> Dict[str, str]:
     """いまの1位を1文にする。検索結果・画面先頭・llms.txt で同じ文を使う。
 
@@ -161,10 +176,13 @@ def build_now_ranking(ssr: Optional[Dict[str, List[dict]]], *, variant: str, now
             )
         # SERP: GSC の us trends today / real-time trends 系クエリ向け
         us_title = "US trends today — Google, YouTube and news in one screen"
-        us_desc_prefix = "Free real-time U.S. trends today in one screen. "
+        us_desc_prefix = (
+            "US trends today. Compare search, YouTube, news and more in one place. "
+            "Updated 4 times daily."
+        )
         return {
             "sentence": sentence,
-            "description": _clip_description(us_desc_prefix + sentence),
+            "description": _compose_description(us_desc_prefix, sentence),
             "title": us_title,
         }
 
@@ -182,16 +200,16 @@ def build_now_ranking(ssr: Optional[Dict[str, List[dict]]], *, variant: str, now
             f"{when_ja}の日本のトレンド順位。"
             "ニュース・YouTube・Googleトレンドの1位は、下の一覧です。"
         )
-    # SERP: GSC の「トレンドランキング リアルタイム」（掲載 6.5 位・CTR 0%）向け。
-    # クエリ語を先頭に置き、本文 UI は変えない。
+    # SERP: 「トレンドランキング リアルタイム」向け。title は維持し、
+    # description で横断比較と更新頻度を先に出す。本文 UI は変えない。
     jp_title = "トレンドランキング リアルタイム｜検索・YouTube・ニュース"
     jp_desc_prefix = (
         "トレンドランキング リアルタイム。"
-        "検索・YouTube・ニュースの上位を1画面で。"
+        "複数サービスのトレンドを1か所で比較。1日4回更新。"
     )
     return {
         "sentence": sentence_ja,
-        "description": _clip_description(jp_desc_prefix + sentence_ja),
+        "description": _compose_description(jp_desc_prefix, sentence_ja),
         "title": jp_title,
     }
 

@@ -189,6 +189,8 @@ def test_checkout_partial_links_region_product():
         )
     assert 'href="https://gumroad.com/l/us-summary"' in html
     assert "Subscribe monthly" in html
+    assert "js-gumroad-subscribe-link" in html
+    assert "js-gumroad-subscribe-link" in ja
     assert 'href="/legal/sct"' in html
     assert "next morning" in html
     assert "A $2/month membership" in html

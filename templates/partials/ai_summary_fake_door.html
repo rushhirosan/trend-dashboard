@@ -36,7 +36,7 @@
         <i class="fas fa-lock me-1" aria-hidden="true"></i>{{ locked }}
       </p>
       <div class="d-flex flex-wrap align-items-center gap-1 mt-auto {% if embedded %}pt-1{% else %}pt-3{% endif %}">
-        <a class="btn btn-primary btn-sm" href="{{ fd.url_prefix }}/summaries">
+        <a class="btn btn-primary btn-sm js-summaries-index-link" href="{{ fd.url_prefix }}/summaries" data-ga-location="dashboard_past_briefs">
           <i class="fas fa-list me-1" aria-hidden="true"></i>{{ past_summaries }}
         </a>
         <button type="button" class="btn btn-outline-primary btn-sm" id="ai-summary-fake-door-cta"

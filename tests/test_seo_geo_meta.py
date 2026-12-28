@@ -67,7 +67,8 @@ def test_jp_index_head_title_without_body_copy_change(app_client):
     assert f'name="twitter:title" content="{jp_title}"' in html
     assert 'name="description" content="' in html
     assert "トレンドランキング リアルタイム" in html
-    assert "1位は「" in html or "日本のトレンド順位" in html
+    assert "複数サービスのトレンドを1か所で比較" in html
+    assert "1日4回更新" in html
     assert 'id="now-ranking"' not in html
     assert "JavaScript を有効にしてください" not in html
     assert 'href="/llms.txt"' in html or 'href="' in html and "/llms.txt" in html
@@ -78,6 +79,8 @@ def test_jp_index_head_title_without_body_copy_change(app_client):
     assert 'id="faq"' not in html
     # UTM 付き外部流入は US 地域記憶で /us へ飛ばさない
     assert "/[?&]utm_/.test(location.search" in html
+    assert 'js-summaries-index-link' in html
+    assert "ai-summary-checkout.js" in html
 
 
 def test_us_index_head_title_for_gsc_queries(app_client):
@@ -87,7 +90,8 @@ def test_us_index_head_title_for_gsc_queries(app_client):
     html = res.get_data(as_text=True)
     us_title = "US trends today — Google, YouTube and news in one screen"
     assert f"<title>{us_title}</title>" in html
-    assert "Free real-time U.S. trends today in one screen." in html
+    assert "Compare search, YouTube, news and more in one place." in html
+    assert "Updated 4 times daily." in html
     assert 'id="now-ranking"' not in html
     assert "Enable JavaScript" not in html
     assert f'property="og:title" content="{us_title}"' in html

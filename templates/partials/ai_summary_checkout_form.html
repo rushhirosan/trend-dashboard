@@ -35,7 +35,7 @@
   {% if checkout_locale == 'en' %}
   <p class="small fw-semibold mb-2">A $2/month membership. Each morning: yesterday's top signals. Mondays: a brief of the week. It renews every month. Cancel on Gumroad to stop the next charge.</p>
   <p class="small text-muted mb-2">Payment is a Gumroad monthly membership. You will not get an email the moment you pay. The first one arrives the next morning. Times are targets (daily around 9:00 JST, weekly Mondays around 6:30 JST). Gaps can happen. Inbox delivery is not guaranteed.</p>
-  <a class="btn btn-primary btn-sm" href="{{ gumroad_url }}" target="_blank" rel="noopener noreferrer">Subscribe monthly</a>
+  <a class="btn btn-primary btn-sm js-gumroad-subscribe-link" href="{{ gumroad_url }}" target="_blank" rel="noopener noreferrer" data-ga-location="{{ cfp }}" data-ga-region="{{ offer_region }}">Subscribe monthly</a>
   <p class="small text-muted mb-0 mt-2">
     <a href="/legal/terms">Terms</a> ·
     <a href="/legal/privacy">Privacy</a> ·
@@ -44,7 +44,7 @@
   {% else %}
   <p class="small fw-semibold mb-2">月額¥300のメンバーシップです。毎朝、昨日の注目を届けます。月曜は週のまとめも届きます。毎月自動で更新されます。Gumroad で解約すると、次の請求から止まります。</p>
   <p class="small text-muted mb-2">支払いは Gumroad の月額メンバーシップです。支払った瞬間には届きません。1通目は翌朝です。配信は目標時刻です（日次 9:00 JST頃、週次月曜 6:30 JST頃）。欠損・遅延がありえます。メール環境による未到達は保証できません。</p>
-  <a class="btn btn-primary btn-sm" href="{{ gumroad_url }}" target="_blank" rel="noopener noreferrer">月額で受け取る</a>
+  <a class="btn btn-primary btn-sm js-gumroad-subscribe-link" href="{{ gumroad_url }}" target="_blank" rel="noopener noreferrer" data-ga-location="{{ cfp }}" data-ga-region="{{ offer_region }}">月額で受け取る</a>
   <p class="small text-muted mb-0 mt-2">
     <a href="/legal/terms">利用規約</a> ·
     <a href="/legal/privacy">プライバシー</a> ·

@@ -30,9 +30,11 @@ def test_jp_sentence_lists_three_number_ones():
     )
     assert got["description"].startswith(
         "トレンドランキング リアルタイム。"
-        "検索・YouTube・ニュースの上位を1画面で。"
+        "複数サービスのトレンドを1か所で比較。1日4回更新。"
     )
-    assert got["sentence"] in got["description"] or got["description"].endswith("…")
+    assert len(got["description"]) <= 155
+    assert "…" not in got["description"]
+    assert got["sentence"] in got["description"] or got["description"].endswith("1日4回更新。")
 
 
 def test_jp_sentence_skips_missing_sources():
@@ -66,7 +68,12 @@ def test_us_sentence_prefers_cnn_and_quotes_ranks():
     )
     assert got["title"] == "US trends today — Google, YouTube and news in one screen"
     assert got["sentence"].startswith("Oct 17, 19:00 JST. Current U.S. trends: ")
-    assert got["description"].startswith("Free real-time U.S. trends today in one screen. ")
+    assert got["description"].startswith(
+        "US trends today. Compare search, YouTube, news and more in one place. "
+        "Updated 4 times daily."
+    )
+    assert len(got["description"]) <= 155
+    assert "…" not in got["description"]
     assert 'news #1 is "CNN lead"' in got["sentence"]
     assert "Wire lead" not in got["sentence"]
     assert 'YouTube #1 is "A video"' in got["sentence"]
@@ -83,3 +90,21 @@ def test_rank_name_strips_quotes_and_truncates():
     assert "「「" not in got["sentence"]
     assert "…" in got["sentence"]
     assert "あ" * 50 not in got["sentence"]
+
+
+def test_jp_description_keeps_value_prop_when_ranks_are_long():
+    long_title = "あ" * 40
+    got = build_now_ranking(
+        {
+            "news": [{"title": long_title}],
+            "youtube": [{"title": long_title}],
+            "google": [{"keyword": long_title}],
+        },
+        variant="jp",
+        now=NOW,
+    )
+    assert got["description"] == (
+        "トレンドランキング リアルタイム。"
+        "複数サービスのトレンドを1か所で比較。1日4回更新。"
+    )
+    assert "…" not in got["description"]

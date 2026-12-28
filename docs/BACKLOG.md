@@ -10,7 +10,7 @@
 - 週次の数値 → [週次メモ](#週次メモ)
 - 日次サマリー品質・SLA の詳細手順 → [`summary_pattern_a_phase1.md`](summary_pattern_a_phase1.md)
 
-**最終更新:** 2026-12-24（週次プレビューにカテゴリ top3、週次公開を90日に延長）
+**最終更新:** 2026-12-29（トップ description の CTR 向け更新、ブリーフ一覧／Gumroad 計測、残リンク掃除）
 
 ---
 
@@ -39,7 +39,7 @@
 | 領域 | 状態 | 次のアクション |
 |------|------|----------------|
 | **配布（note / Substack）** | Fly 週次が順位＋記事コメント付き原稿を出す。末尾 UTM 済 | **月曜**に確認して貼付。欠番ゼロを優先 |
-| **計測** | GA4 あり。直近は Direct + Organic Social が主で Search ほぼ0 | **月曜貼付のついで**に Social / UTM を1行記録 |
+| **計測** | GA4 あり。ブリーフ一覧クリックと Gumroad CTA を計測。Search は表示増でもクリックが弱い | **月曜貼付のついで**に Social / UTM を1行記録。デプロイ後に新イベントを確認 |
 | **課金仮口** | Gumroad 月額（JP ¥300 / US $2）。サイト側 CTA あり。自サイト PSP は保留 | 流入が毎週取れてから案内強化。有料1人が次の合格 |
 | **AIサマリー配信** | 日次・週次 dogfood 安定。有料送信パイプラインは用意済 | Gumroad 購入者が出たら配信対象に載せる |
 | **自サイト決済（2b）** | Stripe / PAY.JP 本番不可 | **保留**（需要が見えてから代替 PSP） |
@@ -98,6 +98,7 @@ PayPay は PAY.JP 側で未申請なら別結果メールは来ない想定。�
 - [ ] 週次: 日次の寄せ集めにしない（流れ・ホット・週内の実動）
 - [x] note / Substack 週次記事 — 仕様は [`summaries/weekly/brief_note_substack.md`](summaries/weekly/brief_note_substack.md)。週次ジョブが `weekly/note/` と `weekly/substack/` に貼る文を書く。貼り付けは手動。見本は [`summaries/weekly/note_template.md`](summaries/weekly/note_template.md) と [`summaries/weekly/substack_template.md`](summaries/weekly/substack_template.md)
 - [x] note / Substack 末尾サイトURLに UTM（`utm_source=note|substack` / `utm_medium=weekly` / `utm_campaign=YYYY-Www`）
+- [ ] note プロフィールと UTM なし旧記事、DEV.to の `fly.dev` リンクを公式URL＋UTMへ直す
 - [ ] 有料化前に欲しい欠損明記（`missing_sources` / 短縮テンプレ）は、初回課金の後でも可。購読 UI の免責文言は v2 お試し実装時に載せる
 
 ### この段階ではやらない
@@ -433,6 +434,7 @@ dogfood は `draft` のまま自分宛に送っている。公開・有料の ap
 
 - [x] Core Web Vitals / 内部リンク / Search Console 基本設定
 - [x] トップ head のみ強化（title/OG・`llms.txt` link）。**ダッシュボード body / UI は変更しない**
+- [x] トップ description を横断比較・1日4回更新に寄せる（title と本文 UI は維持）
 - [x] `/about` FAQ + FAQPage スキーマ・G7 役割分担文言
 - [x] `/llms.txt` に直近サマリー実 URL を動的掲載
 - [ ] Search Console 定期レビュー（カバレッジ・パフォーマンス）
@@ -527,6 +529,7 @@ dogfood は `draft` のまま自分宛に送っている。公開・有料の ap
 | 2026-12-07 | 週次 Fly ジョブを **月曜 04:00 → 06:30 JST** に変更（生成・GitHub 反映・メールを同じ時刻）。ユーザー向け「6:30頃」と実着を揃える。 |
 | 2026-12-14 | note/Substack ホットは **全件コメント必須**（JP・EN）。付かない題は候補プールから次を試し、裸URL／要旨だけで出さない（12-07 の「件数優先」を撤回）。 |
 | 2026-12-24 | 週次 Web プレビューに **カテゴリ別 top3** を出す。週次公開保持は **30日 → 90日**。ホット・マーケット・週内推移はメール側のまま。 |
+| 2026-12-29 | 検索CTR向けにトップ description を更新。履歴入口は既存 `/summaries` のまま。ブリーフ一覧クリックと Gumroad CTA を GA 計測。 |
 
 ### KPI（週次記録用）
 
